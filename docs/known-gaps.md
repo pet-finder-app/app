@@ -7,9 +7,10 @@ after completion, follow-ups can be rescheduled and cancelled, notifications
 link to their case and follow the conversation read cursor, and discovery
 filters by species.
 
-| Area       | Limitation                                                                                                                        | Possible follow-up                                   |
-| ---------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| Moderation | Reports are created from animals, posts and conversations, but only verification review has an admin screen. Deferred on purpose. | Add an admin report queue (`GET/PATCH /v1/reports`). |
+| Area         | Limitation                                                                                                                                        | Possible follow-up                                                         |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| Moderation   | Reports are created from animals, posts and conversations, but only verification review has an admin screen. Deferred on purpose.                 | Add an admin report queue (`GET/PATCH /v1/reports`).                       |
+| Verification | Applicants' submission history lists documents by position only; Go returns file names and sizes only to administrators (`/admin/verifications`). | Include document metadata in the applicant verification history responses. |
 
 ## Adding a backend capability
 

@@ -1,4 +1,5 @@
 "use client";
+import { DocumentPreview } from "@/components/media/document-preview";
 import { Button, FileInput, FormError, Textarea } from "@/components/ui";
 import {
   apiMutations,
@@ -13,7 +14,6 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
 import {
   DOCUMENT_LABELS,
-  documentHref,
   formatDate,
   SUBMISSION_STATUS_LABELS,
 } from "./labels";
@@ -149,15 +149,18 @@ export function VerificationPanel({
                 {formatDate(record.createdAt)}
               </p>
               {record.reason ? <p>Parecer: {record.reason}</p> : null}
-              <ul className="text-sm">
-                {record.evidence.documents.map((url, index) => (
-                  <li key={url}>
-                    <a href={documentHref(url)} className="underline">
-                      Documento {index + 1}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+              {record.evidence.documents.length ? (
+                <ul className="mt-2 flex flex-col gap-2">
+                  {record.evidence.documents.map((url, index) => (
+                    <li key={url}>
+                      <DocumentPreview
+                        url={url}
+                        label={`Documento ${index + 1}`}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
             </li>
           ))}
         </ul>
