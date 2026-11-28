@@ -1,6 +1,10 @@
 import { AnimalDetail } from "@/components/backend/animal-detail";
 import { BackendShell } from "@/components/backend/backend-shell";
 import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = { title: "Sobre o animal" };
+
 export default async function Page({
   params,
 }: {
@@ -10,7 +14,7 @@ export default async function Page({
   const user = await getCurrentUser();
   const organization = await getCurrentOrganization();
   return (
-    <BackendShell title="Sobre o animal" organization={Boolean(organization)}>
+    <BackendShell organization={Boolean(organization)}>
       <AnimalDetail
         id={id}
         userId={user.id}

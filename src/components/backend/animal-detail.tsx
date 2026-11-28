@@ -2,31 +2,61 @@
 import { AnimalAttributesList } from "@/components/animals/animal-attributes-list";
 import { LIFECYCLE_STATUS_LABELS } from "@/components/animals/animal-labels";
 import { FollowButton } from "@/components/community/follow-button";
+import { profileIdentity } from "@/components/community/organization-identity";
+import { NgoPostHeader } from "@/components/ngo/ngo-post-header";
 import { PostMediaCarousel } from "@/components/posts/post-media-carousel";
-import { Button, FormError, LinkButton, Textarea } from "@/components/ui";
+import {
+  Badge,
+  Button,
+  FormError,
+  LinkButton,
+  LoadingState,
+  Textarea,
+  iconSize,
+  type BadgeTone,
+} from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
 import { animalOptions, organizationOptions } from "@/lib/api/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  ChevronRight,
+  Clock,
+  HandCoins,
+  Heart,
+  HeartPulse,
+  ImageOff,
+  MapPin,
+  Pencil,
+  Smile,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
-import { formatDate, mediaHref } from "./labels";
+import { useState, type FormEvent, type ReactNode } from "react";
+import { mediaHref } from "./labels";
 import { QueryStatus } from "./query-status";
 
-const SEX_LABELS: Record<string, string> = {
-  male: "Macho",
-  female: "Fêmea",
-  unknown: "Não informado",
+const STATUS_TONES: Record<string, BadgeTone> = {
+  available: "success",
+  adoption_in_progress: "info",
+  adopted: "info",
+  pending_organization: "warning",
+  under_review: "warning",
+  unavailable: "outline",
+  archived: "outline",
 };
+
+type AnimalDetailProps = {
+  id: string;
+  userId: string;
+  organizationId?: string;
+};
+
 export function AnimalDetail({
   id,
   userId,
   organizationId,
-}: {
-  id: string;
-  userId: string;
-  organizationId?: string;
-}) {
+}: AnimalDetailProps) {
   const query = useQuery(animalOptions(id));
   const like = useMutation(apiMutations.like());
   const application = useMutation(apiMutations.createApplication());
@@ -38,7 +68,7 @@ export function AnimalDetail({
     ...organizationOptions(responsibleOrganizationId ?? ""),
     enabled: Boolean(responsibleOrganizationId),
   });
-  function requestAdoption(event: FormEvent<HTMLFormElement>) {
+  function handleRequestAdoption(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (application.isPending) return;
     application.mutate(
@@ -50,118 +80,226 @@ export function AnimalDetail({
     );
   }
   const data = query.data;
+  if (!data)
+    return (
+      <>
+        {query.isPending ? <LoadingState /> : null}
+        <QueryStatus query={query} hasPendingText={false} />
+      </>
+    );
+
+  const { animal } = data;
+  const photos = data.images
+    .filter(
+      (image) =>
+        image.moderationStatus === "approved" &&
+        /^https?:\/\//.test(image.storageKey),
+    )
+    .map((image) => ({
+      url: mediaHref(image.storageKey),
+      type: "image" as const,
+    }));
+  // Go only returns pending images to people allowed to moderate or edit them.
+  const hasPendingPhotos = data.images.some(
+    (image) => image.moderationStatus === "pending" && !image.removedAt,
+  );
+  const place = [animal.city, animal.stateCode].filter(Boolean).join(" · ");
+  const canEdit =
+    animal.submittedBy === userId ||
+    Boolean(
+      organizationId && animal.responsibleOrganizationId === organizationId,
+    );
+  const canRequestAdoption =
+    animal.status === "available" && animal.submittedBy !== userId;
+
   return (
     <>
-      <QueryStatus query={query} />
-      {data ? (
-        <>
-          <h2 className="text-xl font-bold">{data.animal.name}</h2>
+      <div className="-mx-4">
+        {photos.length ? (
           <PostMediaCarousel
-            post={{
-              media: data.images
-                .filter(
-                  (image) =>
-                    image.moderationStatus === "approved" &&
-                    /^https?:\/\//.test(image.storageKey),
-                )
-                .map((image) => ({
-                  url: mediaHref(image.storageKey),
-                  type: "image",
-                })),
-            }}
-            petName={data.animal.name}
+            post={{ media: photos }}
+            petName={animal.name}
             tone="bg-secondary"
+            edgeToEdge
+            showTag={false}
             enablePhotoViewer
           />
-          <p>
-            {LIFECYCLE_STATUS_LABELS[data.animal.status] ??
-              "Situação não informada"}
-          </p>
-          <p className="whitespace-pre-line">{data.animal.description}</p>
-          <p>
-            {data.animal.city} · {data.animal.stateCode}
-          </p>
-          <dl className="grid grid-cols-2 gap-2">
-            <dt className="font-medium">Sexo</dt>
-            <dd>{SEX_LABELS[data.animal.sex] ?? "Não informado"}</dd>
-            <dt className="font-medium">Nascimento aproximado</dt>
-            <dd>{formatDate(data.animal.birthDate)}</dd>
-          </dl>
-          <AnimalAttributesList animal={data.animal} />
-          {organization.data ? (
-            <section
-              aria-label="ONG responsável"
-              className="flex flex-col gap-2 border-t border-border-light pt-3"
+        ) : (
+          <div className="flex aspect-square flex-col items-center justify-center gap-3 bg-secondary px-8 text-center text-sm text-neutral-600">
+            {hasPendingPhotos ? (
+              <Clock
+                className="size-10 text-neutral-400"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            ) : (
+              <ImageOff
+                className="size-10 text-neutral-400"
+                strokeWidth={1.75}
+                aria-hidden="true"
+              />
+            )}
+            <p>
+              {hasPendingPhotos
+                ? "As fotos deste animal aguardam aprovação da ONG."
+                : "Este animal ainda não tem fotos."}
+            </p>
+          </div>
+        )}
+      </div>
+
+      <header className="flex flex-col gap-2">
+        <div className="flex items-start justify-between gap-3">
+          <h1 className="text-2xl font-bold break-words">{animal.name}</h1>
+          {canEdit ? (
+            <LinkButton
+              href={`/ngo/pets/${id}/edit`}
+              variant="outline"
+              size="sm"
+              className="shrink-0"
             >
-              <p>
-                ONG responsável:{" "}
-                <Link
-                  href={`/organizations/${encodeURIComponent(organization.data.id)}`}
-                  className="font-medium underline"
-                >
-                  {organization.data.name}
-                </Link>
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <FollowButton organizationId={organization.data.id} />
-                <LinkButton
-                  href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
-                  variant="outline"
-                >
-                  Doar para a ONG
-                </LinkButton>
-              </div>
-            </section>
-          ) : null}
-          {data.animal.healthNotes ? (
-            <p>Saúde: {data.animal.healthNotes}</p>
-          ) : null}
-          {data.animal.behaviorNotes ? (
-            <p>Comportamento: {data.animal.behaviorNotes}</p>
-          ) : null}
-          {data.animal.submittedBy === userId ||
-          (organizationId &&
-            data.animal.responsibleOrganizationId === organizationId) ? (
-            <LinkButton href={`/ngo/pets/${id}/edit`} variant="outline">
-              Editar animal
+              <Pencil className={iconSize.md} aria-hidden="true" />
+              Editar
             </LinkButton>
           ) : null}
-          <Button
-            variant="outline"
-            loading={like.isPending}
-            onClick={() => like.mutate({ type: "pet", id, onlyLike: true })}
-          >
-            Adicionar aos favoritos
-          </Button>
-          <FormError id="animal-like-error" collapsible>
-            {like.error?.message}
-          </FormError>
-          {data.animal.status === "available" &&
-          data.animal.submittedBy !== userId ? (
-            <form onSubmit={requestAdoption} className="flex flex-col gap-3">
-              <p>
-                Adicione o animal aos favoritos antes de enviar seu pedido. A
-                conversa será mediada pela ONG.
-              </p>
-              <Textarea
-                id="adoption-introduction"
-                label="Apresente-se à ONG"
-                required
-                minLength={20}
-                maxLength={3000}
-                value={introduction}
-                onChange={(event) => setIntroduction(event.target.value)}
-              />
-              <FormError id="application-create-error">
-                {application.error?.message}
-              </FormError>
-              <Button type="submit" loading={application.isPending}>
-                Solicitar adoção
-              </Button>
-            </form>
+        </div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+          <Badge size="sm" tone={STATUS_TONES[animal.status] ?? "outline"}>
+            {LIFECYCLE_STATUS_LABELS[animal.status] ?? "Situação não informada"}
+          </Badge>
+          {place ? (
+            <span className="inline-flex items-center gap-1 text-sm text-neutral-600">
+              <MapPin className={iconSize.md} aria-hidden="true" />
+              {place}
+            </span>
           ) : null}
-        </>
+        </div>
+      </header>
+
+      {animal.description ? (
+        <p className="leading-relaxed whitespace-pre-line">
+          {animal.description}
+        </p>
+      ) : null}
+
+      <section
+        aria-labelledby="animal-details-title"
+        className="flex flex-col gap-3"
+      >
+        <h2 id="animal-details-title" className="text-lg font-bold">
+          Características
+        </h2>
+        <AnimalAttributesList animal={animal} />
+      </section>
+
+      {animal.healthNotes ? (
+        <NoteSection icon={HeartPulse} title="Saúde">
+          {animal.healthNotes}
+        </NoteSection>
+      ) : null}
+      {animal.behaviorNotes ? (
+        <NoteSection icon={Smile} title="Comportamento">
+          {animal.behaviorNotes}
+        </NoteSection>
+      ) : null}
+
+      {organization.data ? (
+        <section
+          aria-labelledby="animal-organization-title"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="animal-organization-title" className="text-lg font-bold">
+            ONG responsável
+          </h2>
+          <Link
+            href={`/organizations/${encodeURIComponent(organization.data.id)}`}
+            className="-mx-4 rounded-2xl hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-tertiary"
+          >
+            <NgoPostHeader
+              {...profileIdentity(organization.data)}
+              action={
+                <ChevronRight
+                  className="size-5 shrink-0 text-neutral-600"
+                  aria-hidden="true"
+                />
+              }
+            />
+          </Link>
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <FollowButton organizationId={organization.data.id} />
+            <LinkButton
+              href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
+              variant="outline"
+            >
+              <HandCoins className={iconSize.md} aria-hidden="true" />
+              Doar
+            </LinkButton>
+          </div>
+        </section>
+      ) : null}
+
+      <div className="flex flex-col gap-2 border-t border-border-light pt-4">
+        <Button
+          variant="outline"
+          icon={Heart}
+          loading={like.isPending}
+          onClick={() => like.mutate({ type: "pet", id, onlyLike: true })}
+        >
+          Adicionar aos favoritos
+        </Button>
+        <FormError id="animal-like-error" collapsible>
+          {like.error?.message}
+        </FormError>
+      </div>
+
+      {canRequestAdoption ? (
+        <form
+          onSubmit={handleRequestAdoption}
+          aria-labelledby="adoption-request-title"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="adoption-request-title" className="text-lg font-bold">
+            Quero adotar
+          </h2>
+          <p className="text-sm text-neutral-600">
+            Adicione o animal aos favoritos antes de enviar seu pedido. A
+            conversa será mediada pela ONG.
+          </p>
+          <Textarea
+            id="adoption-introduction"
+            label="Apresente-se à ONG"
+            required
+            minLength={20}
+            maxLength={3000}
+            value={introduction}
+            onChange={(event) => setIntroduction(event.target.value)}
+          />
+          <FormError id="application-create-error">
+            {application.error?.message}
+          </FormError>
+          <Button type="submit" size="lg" loading={application.isPending}>
+            Solicitar adoção
+          </Button>
+        </form>
       ) : null}
     </>
+  );
+}
+
+type NoteSectionProps = {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+};
+
+function NoteSection({ icon: Icon, title, children }: NoteSectionProps) {
+  return (
+    <section className="flex flex-col gap-1.5">
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <Icon className="size-5 text-accent-tertiary" aria-hidden="true" />
+        {title}
+      </h2>
+      <p className="leading-relaxed whitespace-pre-line">{children}</p>
+    </section>
   );
 }
