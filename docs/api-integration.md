@@ -72,7 +72,8 @@ upgrade support.
   accepted or declined with `PUT /v1/me/organizations/{id}/membership`.
 - `/v1/me/verification`, `/v1/organizations/{id}/verification-submissions`,
   their requirement routes and `/v1/verifications...`: personal and organization
-  evidence, history, and the administrator review queue at `/admin/verifications`.
+  evidence, history with each document's file details, and the administrator
+  review queue at `/admin/verifications`.
   Documents upload privately through `POST /v1/media` and
   `PUT /v1/media/{id}/content` (the proxy allows 10 MiB for that route only).
 - `/v1/auth/forgot-password` and `/v1/auth/reset-password` through
@@ -96,6 +97,8 @@ upgrade support.
   details and confirmation history after reload, scheduling/cancellation, OTP,
   and delivery/receipt confirmations. OTP rejections do not log the user out.
 - `/v1/reports`: animal and post reports use actual backend subjects and categories.
+  Administrators triage open reports at `/admin/reports` (investigate, resolve or
+  dismiss with a resolution through `PATCH /v1/reports/{id}`).
 - Account deletion and full personal/organization profiles (`DELETE|PATCH /v1/me`,
   `PATCH /v1/organizations/{id}`) with avatar, logo, gallery and document uploads.
 - Animal archive/delete, history, extended species/attributes, organization

@@ -5,6 +5,7 @@ import {
   appointmentListResponseSchema,
   collectionResponseAnimalSchema,
   collectionResponseListAdopterApplicationsRowSchema,
+  collectionResponseListOpenReportsRowSchema,
   collectionResponseListOrganizationApplicationsRowSchema,
   collectionResponseListOrganizationConversationsRowSchema,
   collectionResponseListPreferredAnimalsRowSchema,
@@ -16,6 +17,7 @@ import {
   memberListResponseSchema,
   organizationResponseSchema,
   paymentDetailsSchema,
+  reportSchema,
   verificationHistorySchema,
   verificationRequirementsSchema,
   verificationReviewItemSchema,
@@ -316,6 +318,32 @@ export function verificationReviewOptions(id: string) {
       requestData(
         backendPath(`/v1/verifications/${encodeURIComponent(id)}`),
         verificationReviewItemSchema,
+        { signal },
+      ),
+  });
+}
+
+/** Open moderation reports, most urgent first; Go allows administrators only. */
+export const reportQueueOptions = infiniteQueryOptions({
+  queryKey: queryKeys.reportQueue,
+  initialPageParam: 1,
+  queryFn: ({ pageParam, signal }) =>
+    requestData(
+      backendPath(
+        `/v1/reports?${new URLSearchParams({ page: String(pageParam), page_size: "50" })}`,
+      ),
+      collectionResponseListOpenReportsRowSchema,
+      { signal },
+    ),
+  getNextPageParam: nextPageParam,
+});
+export function reportOptions(id: string) {
+  return queryOptions({
+    queryKey: queryKeys.report(id),
+    queryFn: ({ signal }) =>
+      requestData(
+        backendPath(`/v1/reports/${encodeURIComponent(id)}`),
+        reportSchema,
         { signal },
       ),
   });

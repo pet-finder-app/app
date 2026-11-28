@@ -1,17 +1,16 @@
 # Known gaps
 
-Every capability the Go API exposes has an interface, and the limitations
-recorded in the previous review are fixed: collections return real totals,
-responses carry the display names screens show, agreements can be recorded
-after completion, follow-ups can be rescheduled and cancelled, notifications
-link to their case and follow the conversation read cursor, and discovery
-filters by species.
+Every capability the Go API exposes has an interface, and there are no known
+limitations. Previous reviews closed the remaining gaps: collections return real
+totals, responses carry the display names and photos screens show, agreements
+can be recorded after completion, follow-ups can be rescheduled and cancelled,
+notifications link to their case and follow the conversation read cursor,
+discovery filters by species, administrators triage moderation reports at
+`/admin/reports`, and applicants see the file name and size of the documents in
+their verification history.
 
-| Area          | Limitation                                                                                                                                                                                    | Possible follow-up                                                         |
-| ------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Moderation    | Reports are created from animals, posts and conversations, but only verification review has an admin screen. Deferred on purpose.                                                             | Add an admin report queue (`GET/PATCH /v1/reports`).                       |
-| Verification  | Applicants' submission history lists documents by position only; Go returns file names and sizes only to administrators (`/admin/verifications`).                                             | Include document metadata in the applicant verification history responses. |
-| Conversations | Go's conversation rows carry the counterpart's name but no photo, and personal avatars are only returned to their owner (`/v1/me`), so NGO chat lists and headers show a generic person icon. | Return the counterpart's `avatar_url` in conversation list rows.           |
+When a new limitation is found, list it here as `Area`, `Limitation` and
+`Possible follow-up`.
 
 ## Adding a backend capability
 

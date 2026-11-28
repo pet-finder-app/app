@@ -31,6 +31,8 @@ export const queryKeys = {
     ["appointments", "application", id] as const,
   appointment: (id: string) => ["appointments", "detail", id] as const,
   reports: ["reports"],
+  reportQueue: ["reports", "queue"],
+  report: (id: string) => ["reports", "detail", id] as const,
   verification: (organizationId?: string) =>
     ["verification", organizationId ?? "me"] as const,
   verificationQueue: (status: string, page: number) =>

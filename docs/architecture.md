@@ -36,13 +36,15 @@ donations and team management for `can_manage_members`; animals and posts for
 `can_publish_animals`; adoptions, agreements, follow-ups and surrenders for
 `can_manage_applications`. The selected NGO cookie is a navigation preference,
 always re-checked against Go. Administrators (`platform_admin`) review
-verification evidence at `/admin/verifications`. The full rules are in the API's
+verification evidence at `/admin/verifications` and moderation reports at
+`/admin/reports`. The full rules are in the API's
 [authorization guide](../../api/docs/authorization.md).
 
 ## Where features live
 
 | Area                          | Pages                                                                               |
 | ----------------------------- | ----------------------------------------------------------------------------------- |
+| Moderation                    | `/admin/reports`                                                                    |
 | Discovery and animals         | `/`, `/pets/[id]`, `/adopter/favorites`, `/adopter/animals`, `/ngo/pets`            |
 | Profile and verification      | `/me`, `/ngo/settings`, `/admin/verifications`                                      |
 | Adoptions                     | `/adopter/adoptions`, `/ngo/adoptions`, `/adoptions/[id]/…`                         |

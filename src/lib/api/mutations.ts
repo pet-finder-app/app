@@ -683,6 +683,21 @@ export const apiMutations = {
           }),
         ),
     }),
+  updateReport: () =>
+    mutationOptions({
+      mutationKey: mutationKeys.report("update"),
+      meta: { invalidates: [queryKeys.reports] },
+      mutationFn: (input: {
+        id: string;
+        status: "investigating" | "resolved" | "dismissed";
+        resolution?: string;
+      }) =>
+        requestData(
+          backendPath(`/v1/reports/${encodeURIComponent(input.id)}`),
+          reportSchema,
+          body({ status: input.status, resolution: input.resolution }, "PATCH"),
+        ),
+    }),
   location: () =>
     mutationOptions({
       mutationKey: mutationKeys.location,

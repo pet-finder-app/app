@@ -93,8 +93,8 @@ workflows. Do not implement missing backend features in Next.js.
   `can_manage_applications` members, linked from `/ngo/manage`.
   Personal verification only grants a `VerifiedBadge` (on `/me` and in the
   NGO's application views); it does not gate any action. Administrators review
-  personal and organization evidence at `/admin/verifications`
-  (`platform_admin` only).
+  personal and organization evidence at `/admin/verifications` and triage open
+  moderation reports at `/admin/reports` (`platform_admin` only).
 - `/pets/[id]` uses Go animals and approved image URLs. Its carousel supports an
   opt-in full-screen viewer separate from Home's photo double-tap likes.
 - Adoption applications, screening, decisions, messages, appointments, OTPs, and
