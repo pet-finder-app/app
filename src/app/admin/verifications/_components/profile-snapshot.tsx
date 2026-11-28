@@ -8,8 +8,8 @@ import {
   maskPhone,
   maskPostalCode,
 } from "@/lib/br-documents";
-import Image from "next/image";
 import type { ReactNode } from "react";
+import { SnapshotImage } from "./snapshot-image";
 
 type ProfileSnapshotProps = {
   /** Go's profile snapshot, stored as free-form JSON at submission time. */
@@ -114,26 +114,6 @@ function isUrl(value: string): boolean {
   return /^https?:\/\//i.test(value);
 }
 
-function SnapshotImage({ url, label }: { url: string; label: string }) {
-  return (
-    <a
-      href={mediaHref(url)}
-      target="_blank"
-      rel="noreferrer"
-      className="relative block size-16 overflow-hidden rounded-xl border border-border-light"
-    >
-      <Image
-        src={mediaHref(url)}
-        alt={label}
-        fill
-        unoptimized
-        sizes="64px"
-        className="object-cover"
-      />
-    </a>
-  );
-}
-
 function renderText(key: string, value: string): ReactNode {
   if (CPF_FIELDS.has(key)) return maskPersonalTaxId(value);
   if (PHONE_FIELDS.has(key)) return maskPhone(value);
@@ -143,7 +123,14 @@ function renderText(key: string, value: string): ReactNode {
     return ORGANIZATION_TYPE_LABELS[value];
   }
   if (IMAGE_FIELDS.has(key) && isUrl(value)) {
-    return <SnapshotImage url={value} label={fieldLabel(key)} />;
+    return (
+      <SnapshotImage
+        urls={[value]}
+        labels={[fieldLabel(key)]}
+        size={64}
+        className="size-16 rounded-xl border border-border-light"
+      />
+    );
   }
   if (isUrl(value)) {
     return (
@@ -167,17 +154,22 @@ function renderValue(key: string, value: unknown): ReactNode {
   if (Array.isArray(value)) {
     const items = value.filter((item) => !isEmptySnapshot(item));
     if (IMAGE_FIELDS.has(key)) {
+      const urls = items.filter(
+        (item): item is string => typeof item === "string",
+      );
+      const labels = urls.map((_, index) => `${fieldLabel(key)} ${index + 1}`);
       return (
         <div className="flex flex-wrap gap-2">
-          {items.map((item, index) =>
-            typeof item === "string" ? (
-              <SnapshotImage
-                key={item}
-                url={item}
-                label={`${fieldLabel(key)} ${index + 1}`}
-              />
-            ) : null,
-          )}
+          {urls.map((url, index) => (
+            <SnapshotImage
+              key={url}
+              urls={urls}
+              index={index}
+              labels={labels}
+              size={64}
+              className="size-16 rounded-xl border border-border-light"
+            />
+          ))}
         </div>
       );
     }
@@ -276,21 +268,12 @@ export function ProfileSnapshot({ profile }: ProfileSnapshotProps) {
   return (
     <div className="flex items-start gap-4">
       {portraitKey && typeof portrait === "string" ? (
-        <a
-          href={mediaHref(portrait)}
-          target="_blank"
-          rel="noreferrer"
-          className="relative block size-20 shrink-0 overflow-hidden rounded-full outline-2 outline-offset-2 outline-accent-tertiary"
-        >
-          <Image
-            src={mediaHref(portrait)}
-            alt={fieldLabel(portraitKey)}
-            fill
-            unoptimized
-            sizes="80px"
-            className="object-cover"
-          />
-        </a>
+        <SnapshotImage
+          urls={[portrait]}
+          labels={[fieldLabel(portraitKey)]}
+          size={80}
+          className="size-20 rounded-full outline-2 outline-offset-2 outline-accent-tertiary"
+        />
       ) : null}
       <div className="min-w-0 flex-1">
         <SnapshotFields record={fields} />

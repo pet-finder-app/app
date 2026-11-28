@@ -3,6 +3,7 @@ import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
 import { DocumentPreview } from "@/components/media/document-preview";
 import { Button, FormError, LoadingState, Textarea } from "@/components/ui";
+import { ApiError } from "@/lib/api/client";
 import { apiMutations } from "@/lib/api/mutations";
 import { verificationReviewOptions } from "@/lib/api/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -23,6 +24,19 @@ import {
 
 type Decision = "under_review" | "approved" | "rejected";
 type VerificationReviewProps = { id: string };
+
+/** Portuguese explanation for Go's refusal of a review decision. */
+function decisionErrorMessage(failure: unknown, decision: Decision): string {
+  if (failure instanceof ApiError && failure.status === 409) {
+    // Go compares the profile saved with the request to the current one.
+    return decision === "approved"
+      ? "O perfil foi alterado depois do envio desta solicitação, então os documentos podem não corresponder aos dados atuais. Recuse a solicitação pedindo um novo envio."
+      : "Esta solicitação já foi decidida. Atualize a página para ver a situação atual.";
+  }
+  return failure instanceof Error && failure.message
+    ? failure.message
+    : "Não foi possível registrar a decisão.";
+}
 
 export function VerificationReview({ id }: VerificationReviewProps) {
   const query = useQuery(verificationReviewOptions(id));
@@ -45,11 +59,7 @@ export function VerificationReview({ id }: VerificationReviewProps) {
       setReason("");
       await query.refetch();
     } catch (failure: unknown) {
-      setError(
-        failure instanceof Error && failure.message
-          ? failure.message
-          : "Não foi possível registrar a decisão.",
-      );
+      setError(decisionErrorMessage(failure, decision));
     }
   }
 
@@ -62,16 +72,16 @@ export function VerificationReview({ id }: VerificationReviewProps) {
       {item ? (
         <>
           <header className="flex flex-col gap-1">
-            <VerificationSubject
-              name={item.displayName}
-              isOrganization={Boolean(item.organizationId)}
-            />
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <VerificationSubject
+                name={item.displayName}
+                isOrganization={Boolean(item.organizationId)}
+              />
               <VerificationStatusBadge status={item.verification.status} />
-              <span className="text-sm text-neutral-600">
-                Enviada em {formatDate(item.verification.createdAt)}
-              </span>
             </div>
+            <span className="text-sm text-neutral-600">
+              Enviada em {formatDate(item.verification.createdAt)}
+            </span>
           </header>
           {isEmptySnapshot(item.profile) ? null : (
             <ReviewSection
