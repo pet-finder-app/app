@@ -172,9 +172,8 @@ the feed afterward. Reduced-motion preferences disable sheet animations.
 Pages with `hasActionBar` also show the fixed PETFINDER header and reserve space
 above the content. Use `hasHeader` to override that default when needed.
 `headerAction` places a control at the header's right edge; navigated pages use
-it for the notifications bell, which is not a bottom navigation tab.
-`headerLeading` places a control at the left edge; `BackendShell` fills it with
-a "Voltar" link when given `backHref`. Page headings belong inside the same content bounds. Forms with fixed actions use
+it for the notifications bell, which is not a bottom navigation tab. Page
+headings belong inside the same content bounds. Forms with fixed actions use
 `ActionBar`, aligned with the page width and device safe area. Bottom navigation
 uses compact padding while keeping 44 px touch targets and bottom safe-area space.
 Shared navigation icons fill inward from their outlines on selection using
