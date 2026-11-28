@@ -5,6 +5,15 @@ import {
   type AnimalAttributesInput,
 } from "@/lib/api/animals";
 import type { AnimalAttributes } from "@/lib/backend/contracts";
+import {
+  MoveVertical,
+  Scissors,
+  Sparkles,
+  Stethoscope,
+  Syringe,
+  Weight,
+  Zap,
+} from "lucide-react";
 import { z } from "zod";
 import { ENERGY_LABELS } from "./animal-labels";
 
@@ -101,6 +110,8 @@ export function AnimalAttributesFields({
       <div className="grid grid-cols-2 gap-3">
         <Input
           id="animal-height"
+          labelIcon={MoveVertical}
+          placeholder="Ex.: 45"
           label="Altura (cm)"
           type="number"
           inputMode="decimal"
@@ -114,6 +125,8 @@ export function AnimalAttributesFields({
         />
         <Input
           id="animal-weight"
+          labelIcon={Weight}
+          placeholder="Ex.: 12,5"
           label="Peso (kg)"
           type="number"
           inputMode="decimal"
@@ -128,6 +141,7 @@ export function AnimalAttributesFields({
       </div>
       <Select
         id="animal-energy"
+        labelIcon={Zap}
         label="Nível de energia"
         value={value.energyLevel}
         options={[
@@ -146,6 +160,8 @@ export function AnimalAttributesFields({
       />
       <Input
         id="animal-temperament"
+        labelIcon={Sparkles}
+        placeholder="Ex.: dócil, brincalhão"
         label="Temperamento (opcional)"
         hint="Separe por vírgulas, por exemplo: dócil, brincalhão. Até 30 itens."
         value={value.temperament}
@@ -156,6 +172,7 @@ export function AnimalAttributesFields({
       <div className="grid grid-cols-2 gap-3">
         <Select
           id="animal-vaccinated"
+          labelIcon={Syringe}
           label="Vacinado"
           value={value.vaccinated}
           options={TRI_STATE_OPTIONS}
@@ -168,6 +185,7 @@ export function AnimalAttributesFields({
         />
         <Select
           id="animal-neutered"
+          labelIcon={Scissors}
           label="Castrado"
           value={value.neutered}
           options={TRI_STATE_OPTIONS}
@@ -189,6 +207,8 @@ export function AnimalAttributesFields({
       />
       <Input
         id="animal-medical-conditions"
+        labelIcon={Stethoscope}
+        placeholder="Ex.: alergia alimentar, displasia"
         label="Condições médicas (opcional)"
         hint="Separe por vírgulas. Até 30 itens."
         value={value.medicalConditions}

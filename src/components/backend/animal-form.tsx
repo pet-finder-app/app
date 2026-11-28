@@ -6,7 +6,14 @@ import {
 } from "@/components/animals/animal-attributes-fields";
 import { SPECIES_LABELS } from "@/components/animals/animal-labels";
 import { AnimalLifecyclePanel } from "@/components/animals/animal-lifecycle-panel";
-import { Button, FormError, Input, Select, Textarea } from "@/components/ui";
+import {
+  Button,
+  FileInput,
+  FormError,
+  Input,
+  Select,
+  Textarea,
+} from "@/components/ui";
 import {
   ANIMAL_SPECIES,
   animalMutations,
@@ -14,7 +21,11 @@ import {
   parseAnimalAttributes,
   type AnimalDraftInput,
 } from "@/lib/api/animals";
-import { apiMutations, IMAGE_TYPES } from "@/lib/api/mutations";
+import {
+  apiMutations,
+  IMAGE_TYPES,
+  MAX_UPLOAD_BYTES,
+} from "@/lib/api/mutations";
 import { animalOptions, organizationsOptions } from "@/lib/api/queries";
 import type {
   Animal,
@@ -22,6 +33,21 @@ import type {
   UserResponse,
 } from "@/lib/backend/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  Building2,
+  Cake,
+  Camera,
+  Dna,
+  FileText,
+  HeartPulse,
+  Map as MapIcon,
+  MapPin,
+  PawPrint,
+  Ruler,
+  Smile,
+  Tag,
+  VenusAndMars,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
@@ -130,6 +156,7 @@ function AnimalEditor({
             <QueryStatus query={organizations} />
             <Select
               id="animal-organization"
+              labelIcon={Building2}
               label="ONG responsável"
               required
               placeholder="Escolha uma ONG"
@@ -147,6 +174,8 @@ function AnimalEditor({
         ) : null}
         <Input
           id="animal-name"
+          labelIcon={Tag}
+          placeholder="Ex.: Thor"
           label="Nome"
           required
           maxLength={100}
@@ -155,6 +184,7 @@ function AnimalEditor({
         />
         <Select
           id="animal-species"
+          labelIcon={PawPrint}
           label="Espécie"
           value={draft.species}
           options={ANIMAL_SPECIES.map((value) => ({
@@ -170,6 +200,7 @@ function AnimalEditor({
         />
         <Select
           id="animal-sex"
+          labelIcon={VenusAndMars}
           label="Sexo"
           value={draft.sex}
           options={[
@@ -183,6 +214,7 @@ function AnimalEditor({
         />
         <Select
           id="animal-size"
+          labelIcon={Ruler}
           label="Porte"
           value={draft.size}
           options={[
@@ -197,6 +229,8 @@ function AnimalEditor({
         />
         <Input
           id="animal-breed"
+          labelIcon={Dna}
+          placeholder="Ex.: sem raça definida, labrador"
           label="Raça (opcional)"
           value={draft.breed ?? ""}
           onChange={(event) =>
@@ -205,6 +239,7 @@ function AnimalEditor({
         />
         <Input
           id="animal-birth"
+          labelIcon={Cake}
           label="Nascimento aproximado (opcional)"
           type="date"
           value={draft.approximateBirthDate ?? ""}
@@ -217,6 +252,8 @@ function AnimalEditor({
         />
         <Textarea
           id="animal-description"
+          labelIcon={FileText}
+          placeholder="Conte a história do animal, a personalidade e o tipo de lar ideal."
           label="Descrição"
           required
           minLength={20}
@@ -228,6 +265,8 @@ function AnimalEditor({
         />
         <Textarea
           id="animal-health"
+          labelIcon={HeartPulse}
+          placeholder="Vacinas, vermifugação, tratamentos ou cuidados contínuos."
           label="Saúde"
           maxLength={3000}
           value={draft.healthNotes ?? ""}
@@ -237,6 +276,8 @@ function AnimalEditor({
         />
         <Textarea
           id="animal-behavior"
+          labelIcon={Smile}
+          placeholder="Como convive com pessoas, crianças e outros animais."
           label="Comportamento"
           maxLength={3000}
           value={draft.behaviorNotes ?? ""}
@@ -246,6 +287,8 @@ function AnimalEditor({
         />
         <Input
           id="animal-city"
+          labelIcon={MapPin}
+          placeholder="Ex.: São Paulo"
           label="Cidade"
           required
           maxLength={100}
@@ -259,6 +302,8 @@ function AnimalEditor({
         />
         <Input
           id="animal-state"
+          labelIcon={MapIcon}
+          placeholder="Ex.: SP"
           label="Estado"
           required
           maxLength={8}
@@ -272,24 +317,17 @@ function AnimalEditor({
         />
         <AnimalAttributesFields value={attributes} onChange={setAttributes} />
         {initial ? null : (
-          <label
-            htmlFor="animal-photo"
-            className="flex flex-col gap-1 font-medium"
-          >
-            Foto do animal (opcional)
-            <input
-              id="animal-photo"
-              type="file"
-              accept={IMAGE_TYPES.join(",")}
-              aria-describedby="animal-photo-hint"
-              className="text-sm"
-              onChange={(event) => setPhoto(event.target.files?.[0] ?? null)}
-            />
-            <span id="animal-photo-hint" className="text-sm text-neutral-600">
-              JPEG, PNG ou WebP de até 10 MB. A foto será analisada antes de
-              aparecer na galeria pública.
-            </span>
-          </label>
+          <FileInput
+            id="animal-photo"
+            label="Foto do animal (opcional)"
+            labelIcon={Camera}
+            hint="JPEG, PNG ou WebP de até 10 MB. A foto será analisada antes de aparecer na galeria pública."
+            accept={IMAGE_TYPES.join(",")}
+            maxSize={MAX_UPLOAD_BYTES}
+            disabled={isPending}
+            value={photo}
+            onChange={setPhoto}
+          />
         )}
         <FormError id="animal-save-error">{error}</FormError>
         <Button type="submit" loading={isPending}>
