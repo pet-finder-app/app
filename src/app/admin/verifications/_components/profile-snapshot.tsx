@@ -31,6 +31,7 @@ const FIELD_LABELS: Record<string, string> = {
   consent_public_contact: "Autoriza contato público",
   cpf: "CPF",
   description: "Descrição",
+  display_name: "Nome",
   documents: "Documentos",
   email: "E-mail",
   gallery: "Galeria",
@@ -45,6 +46,9 @@ const FIELD_LABELS: Record<string, string> = {
   pix_key: "Chave PIX",
   postal_code: "CEP",
   preferences: "Preferências",
+  private_profile: "Dados privados",
+  public_profile: "Perfil público",
+  registration_number: "Número de registro",
   representative_cpf: "CPF do representante",
   representative_email: "E-mail do representante",
   representative_name: "Nome do representante",
@@ -210,7 +214,11 @@ function renderValue(key: string, value: unknown): ReactNode {
       const address = formatAddress(value);
       if (address) return address;
     }
-    return <SnapshotFields record={value} />;
+    return (
+      <div className="mt-1 rounded-xl border border-border-light p-3">
+        <SnapshotFields record={value} />
+      </div>
+    );
   }
   return null;
 }
@@ -235,16 +243,32 @@ function SnapshotFields({ record }: { record: Record<string, unknown> }) {
   );
 }
 
+function findPortraitKey(
+  profile: Record<string, unknown>,
+): (typeof PORTRAIT_FIELDS)[number] | undefined {
+  return PORTRAIT_FIELDS.find((key) => {
+    const value = profile[key];
+    return typeof value === "string" && isUrl(value);
+  });
+}
+
+/** Avatar or logo URL stored in a verification snapshot, if any. */
+export function snapshotPortrait(profile: unknown): string | null {
+  if (!isRecord(profile)) return null;
+  const key = findPortraitKey(profile);
+  const value = key ? profile[key] : undefined;
+  if (typeof value === "string") return value;
+  // Organization snapshots nest the logo inside their public profile.
+  return snapshotPortrait(profile["public_profile"]);
+}
+
 /** Readable view of the profile data Go stored with a verification request. */
 export function ProfileSnapshot({ profile }: ProfileSnapshotProps) {
   if (isEmptySnapshot(profile)) return null;
   if (!isRecord(profile)) {
     return <p className="text-sm font-medium">{renderValue("", profile)}</p>;
   }
-  const portraitKey = PORTRAIT_FIELDS.find((key) => {
-    const value = profile[key];
-    return typeof value === "string" && isUrl(value);
-  });
+  const portraitKey = findPortraitKey(profile);
   const portrait = portraitKey ? profile[portraitKey] : undefined;
   const fields = Object.fromEntries(
     Object.entries(profile).filter(([key]) => key !== portraitKey),

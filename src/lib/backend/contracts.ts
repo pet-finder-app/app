@@ -1755,6 +1755,21 @@ export type CollectionResponseSurrenderResponse = z.output<
   typeof collectionResponseSurrenderResponseSchema
 >;
 
+export const verificationDocumentSchema = z
+  .object({
+    byte_size: z.number().nullable(),
+    content_type: z.string().nullable(),
+    filename: z.string().nullable(),
+    url: z.string(),
+  })
+  .transform((value) => ({
+    byteSize: value["byte_size"],
+    contentType: value["content_type"],
+    filename: value["filename"],
+    url: value["url"],
+  }));
+export type VerificationDocument = z.output<typeof verificationDocumentSchema>;
+
 export const verificationEvidenceSchema = z.object({
   documents: z
     .array(z.string())
@@ -1789,12 +1804,19 @@ export type VerificationRecord = z.output<typeof verificationRecordSchema>;
 
 export const verificationReviewItemSchema = z
   .object({
+    display_name: z.string(),
+    documents: z
+      .array(verificationDocumentSchema)
+      .nullish()
+      .transform((value) => value ?? []),
     organization_id: z.string().nullable(),
     profile: z.unknown(),
     user_id: z.string().nullable(),
     verification: verificationRecordSchema,
   })
   .transform((value) => ({
+    displayName: value["display_name"],
+    documents: value["documents"],
     organizationId: value["organization_id"],
     profile: value["profile"],
     userId: value["user_id"],

@@ -1,22 +1,25 @@
 "use client";
-import {
-  documentHref,
-  formatDate,
-  SUBMISSION_STATUS_LABELS,
-} from "@/components/backend/labels";
+import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button, FormError, Textarea } from "@/components/ui";
+import { DocumentPreview } from "@/components/media/document-preview";
+import { Button, FormError, LoadingState, Textarea } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
 import { verificationReviewOptions } from "@/lib/api/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ClipboardList,
   FileText,
+  Gavel,
   MessageSquareText,
   StickyNote,
+  type LucideIcon,
 } from "lucide-react";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { isEmptySnapshot, ProfileSnapshot } from "./profile-snapshot";
+import {
+  VerificationStatusBadge,
+  VerificationSubject,
+} from "./verification-badges";
 
 type Decision = "under_review" | "approved" | "rejected";
 type VerificationReviewProps = { id: string };
@@ -51,69 +54,65 @@ export function VerificationReview({ id }: VerificationReviewProps) {
   }
 
   return (
-    <>
-      <QueryStatus query={query} />
+    <div className="flex flex-col gap-6">
+      <QueryStatus query={query} hasPendingText={false} />
+      {query.isPending ? (
+        <LoadingState label="Carregando verificação..." className="min-h-64" />
+      ) : null}
       {item ? (
         <>
-          <p>
-            {item.organizationId ? "Organização" : "Pessoa"} ·{" "}
-            {SUBMISSION_STATUS_LABELS[item.verification.status] ??
-              item.verification.status}{" "}
-            · enviada em {formatDate(item.verification.createdAt)}
-          </p>
-          {item.verification.evidence.notes ? (
-            <p className="flex items-start gap-2">
-              <StickyNote
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-accent-tertiary"
-              />
-              <span>Observações: {item.verification.evidence.notes}</span>
-            </p>
-          ) : null}
-          {item.verification.evidence.documents.length > 0 ? (
-            <>
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <FileText aria-hidden className="size-5 text-accent-tertiary" />
-                Documentos
-              </h2>
-              <ul className="flex flex-col gap-1">
-                {item.verification.evidence.documents.map((url, index) => (
-                  <li key={url}>
-                    <a
-                      href={documentHref(url)}
-                      className="inline-flex items-center gap-2 underline"
-                    >
-                      <FileText aria-hidden className="size-4 shrink-0" />
-                      Documento {index + 1}
-                    </a>
+          <header className="flex flex-col gap-1">
+            <VerificationSubject
+              name={item.displayName}
+              isOrganization={Boolean(item.organizationId)}
+            />
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <VerificationStatusBadge status={item.verification.status} />
+              <span className="text-sm text-neutral-600">
+                Enviada em {formatDate(item.verification.createdAt)}
+              </span>
+            </div>
+          </header>
+          {isEmptySnapshot(item.profile) ? null : (
+            <ReviewSection
+              icon={ClipboardList}
+              title="Dados no momento do envio"
+            >
+              <ProfileSnapshot profile={item.profile} />
+            </ReviewSection>
+          )}
+          {item.documents.length > 0 ? (
+            <ReviewSection icon={FileText} title="Documentos">
+              <ul className="flex flex-col gap-2">
+                {item.documents.map((document, index) => (
+                  <li key={document.url}>
+                    <DocumentPreview
+                      url={document.url}
+                      label={`Documento ${index + 1}`}
+                      filename={document.filename}
+                      byteSize={document.byteSize}
+                    />
                   </li>
                 ))}
               </ul>
-            </>
+            </ReviewSection>
           ) : null}
-          {isEmptySnapshot(item.profile) ? null : (
-            <>
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <ClipboardList
-                  aria-hidden
-                  className="size-5 text-accent-tertiary"
-                />
-                Dados no momento do envio
-              </h2>
-              <ProfileSnapshot profile={item.profile} />
-            </>
-          )}
+          {item.verification.evidence.notes ? (
+            <ReviewSection icon={StickyNote} title="Observações do solicitante">
+              <p className="text-sm whitespace-pre-wrap">
+                {item.verification.evidence.notes}
+              </p>
+            </ReviewSection>
+          ) : null}
           {item.verification.reason ? (
-            <p className="flex items-start gap-2">
-              <MessageSquareText
-                aria-hidden
-                className="mt-0.5 size-5 shrink-0 text-accent-tertiary"
-              />
-              <span>Último parecer: {item.verification.reason}</span>
-            </p>
+            <ReviewSection icon={MessageSquareText} title="Último parecer">
+              <p className="rounded-xl bg-secondary p-3 text-sm whitespace-pre-wrap">
+                {item.verification.reason}
+              </p>
+            </ReviewSection>
           ) : null}
           {isOpen ? (
-            <div className="flex flex-col gap-3">
+            <ReviewSection icon={Gavel} title="Decisão">
               <Textarea
                 id="verification-reason"
                 label="Parecer"
@@ -123,32 +122,52 @@ export function VerificationReview({ id }: VerificationReviewProps) {
                 onChange={(event) => setReason(event.target.value)}
               />
               <FormError id="verification-review-error">{error}</FormError>
-              <Button
-                loading={review.isPending}
-                onClick={() => void decide("approved")}
-              >
-                Aprovar
-              </Button>
-              {item.verification.status === "submitted" ? (
+              <div className="flex flex-col gap-2">
                 <Button
-                  variant="outline"
-                  disabled={review.isPending}
-                  onClick={() => void decide("under_review")}
+                  loading={review.isPending}
+                  onClick={() => void decide("approved")}
                 >
-                  Marcar como em análise
+                  Aprovar
                 </Button>
-              ) : null}
-              <Button
-                variant="danger-ghost"
-                disabled={review.isPending}
-                onClick={() => void decide("rejected")}
-              >
-                Recusar
-              </Button>
-            </div>
+                {item.verification.status === "submitted" ? (
+                  <Button
+                    variant="outline"
+                    disabled={review.isPending}
+                    onClick={() => void decide("under_review")}
+                  >
+                    Marcar como em análise
+                  </Button>
+                ) : null}
+                <Button
+                  variant="danger-ghost"
+                  disabled={review.isPending}
+                  onClick={() => void decide("rejected")}
+                >
+                  Recusar
+                </Button>
+              </div>
+            </ReviewSection>
           ) : null}
         </>
       ) : null}
-    </>
+    </div>
+  );
+}
+
+type ReviewSectionProps = {
+  icon: LucideIcon;
+  title: string;
+  children: ReactNode;
+};
+
+function ReviewSection({ icon: Icon, title, children }: ReviewSectionProps) {
+  return (
+    <section className="flex flex-col gap-3 border-t border-border-light pt-5">
+      <h3 className="flex items-center gap-2 text-base font-bold">
+        <Icon aria-hidden className="size-5 text-accent-tertiary" />
+        {title}
+      </h3>
+      {children}
+    </section>
   );
 }

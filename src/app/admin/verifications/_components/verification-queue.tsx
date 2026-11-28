@@ -1,20 +1,24 @@
 "use client";
-import {
-  formatDate,
-  SUBMISSION_STATUS_LABELS,
-} from "@/components/backend/labels";
+import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { BottomSheet, Button } from "@/components/ui";
+import { BottomSheet, Button, iconSize } from "@/components/ui";
 import { mutationKeys } from "@/lib/api/keys";
 import { verificationQueueOptions } from "@/lib/api/queries";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
+import { ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useQueryStates } from "nuqs";
+import { snapshotPortrait } from "./profile-snapshot";
 import {
   serializeVerificationQueueParams,
   verificationQueueParams,
   type VerificationFilterStatus,
 } from "./search-params";
+import {
+  VerificationStatusBadge,
+  VerificationSubject,
+  VerificationThumbnail,
+} from "./verification-badges";
 import { VerificationReview } from "./verification-review";
 
 const FILTERS: { value: VerificationFilterStatus; label: string }[] = [
@@ -73,16 +77,42 @@ export function VerificationQueue() {
                 review: item.verification.id,
               })}
               scroll={false}
-              className="flex flex-col rounded-xl border border-border-light p-3"
+              onClick={(event) => {
+                // Keep modified clicks (new tab/window) as regular links.
+                if (
+                  event.button !== 0 ||
+                  event.metaKey ||
+                  event.ctrlKey ||
+                  event.shiftKey ||
+                  event.altKey
+                )
+                  return;
+                // A shallow URL update opens the sheet without a server round trip.
+                event.preventDefault();
+                void setParams({ review: item.verification.id });
+              }}
+              className="flex items-center gap-3 rounded-xl border border-border-light p-3"
             >
-              <span className="font-bold">
-                {item.organizationId ? "Organização" : "Pessoa"}
+              <VerificationThumbnail
+                portrait={snapshotPortrait(item.profile)}
+                isOrganization={Boolean(item.organizationId)}
+              />
+              <span className="flex min-w-0 flex-1 flex-col gap-1">
+                <VerificationSubject
+                  name={item.displayName}
+                  isOrganization={Boolean(item.organizationId)}
+                />
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <VerificationStatusBadge status={item.verification.status} />
+                  <span className="text-xs text-neutral-600">
+                    {formatDate(item.verification.createdAt)}
+                  </span>
+                </span>
               </span>
-              <span>
-                {SUBMISSION_STATUS_LABELS[item.verification.status] ??
-                  item.verification.status}{" "}
-                · {formatDate(item.verification.createdAt)}
-              </span>
+              <ChevronRight
+                className={`${iconSize.md} shrink-0 text-neutral-400`}
+                aria-hidden="true"
+              />
             </Link>
           </li>
         ))}
