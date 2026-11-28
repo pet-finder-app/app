@@ -59,18 +59,15 @@ export function NavigationTabLink({
       )}
     >
       <span className={styles.pressContent}>
-        <NavigationTabContent tab={tab} active={active} avatarUrl={avatarUrl} />
+        <NavigationTabContent
+          tab={tab}
+          active={active}
+          avatarUrl={avatarUrl}
+          unreadCount={unreadCount}
+        />
       </span>
       {unreadCount > 0 ? (
-        <>
-          <span
-            aria-hidden="true"
-            className="absolute top-0 right-1 flex size-4 items-center justify-center rounded-full bg-red-700 text-[9px] font-bold text-white"
-          >
-            {unreadCount > 9 ? "9+" : unreadCount}
-          </span>
-          <span className="sr-only"> ({unreadCount} não lidas)</span>
-        </>
+        <span className="sr-only"> ({unreadCount} não lidas)</span>
       ) : null}
     </Link>
   );
@@ -80,20 +77,26 @@ function NavigationTabContent({
   tab,
   active,
   avatarUrl,
-}: NavigationTabComponentProps & { tab: NavigationTab }) {
-  if (tab.type === "component") {
-    const Component = tab.component;
-    return (
-      <>
-        <Component active={active} avatarUrl={avatarUrl} />
-        <span className="leading-3">{tab.label}</span>
-      </>
-    );
-  }
-
+  unreadCount,
+}: NavigationTabComponentProps & { tab: NavigationTab; unreadCount: number }) {
   return (
     <>
-      <NavigationTabIcon icon={tab.icon} active={active} />
+      {/* Anchor the badge to the icon so it stays aligned at any tab width. */}
+      <span className="relative inline-flex">
+        {tab.type === "component" ? (
+          <tab.component active={active} avatarUrl={avatarUrl} />
+        ) : (
+          <NavigationTabIcon icon={tab.icon} active={active} />
+        )}
+        {unreadCount > 0 ? (
+          <span
+            aria-hidden="true"
+            className="absolute -top-1 -right-2 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[9px] leading-none font-bold text-white ring-2 ring-white"
+          >
+            {unreadCount > 9 ? "9+" : unreadCount}
+          </span>
+        ) : null}
+      </span>
       <span className="leading-3">{tab.label}</span>
     </>
   );
