@@ -2,7 +2,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { parse } from "yaml";
 import { z } from "zod";
 
-/** @typedef {{ $ref?: string, type?: string | string[], enum?: (string | number | boolean | null)[], properties?: Record<string, OpenApiSchema>, required?: string[], items?: OpenApiSchema }} OpenApiSchema */
+/** @typedef {{ $ref?: string, type?: string | string[], enum?: (string | number | boolean | null)[], properties?: Record<string, OpenApiSchema>, required?: string[], items?: OpenApiSchema, anyOf?: OpenApiSchema[] }} OpenApiSchema */
 /** @type {import("zod").ZodType<OpenApiSchema>} */
 const schemaDefinition = z.lazy(() =>
   z.object({
@@ -14,6 +14,7 @@ const schemaDefinition = z.lazy(() =>
     properties: z.record(z.string(), schemaDefinition).optional(),
     required: z.array(z.string()).optional(),
     items: schemaDefinition.optional(),
+    anyOf: z.array(schemaDefinition).optional(),
   }),
 );
 const contractSchema = z.object({
@@ -61,6 +62,15 @@ function reference(value) {
  * @returns {string} */
 function schema(value, property = "") {
   if (value.$ref) return reference(value.$ref);
+  // Go documents a nullable object as anyOf [its schema, null].
+  if (value.anyOf) {
+    const options = value.anyOf.filter((option) => option.type !== "null");
+    if (options.length !== 1) throw new Error(`Unsupported anyOf: ${property}`);
+    const result = schema(options[0], property);
+    return options.length < value.anyOf.length
+      ? `${result}.nullable()`
+      : result;
+  }
   const types = Array.isArray(value.type) ? value.type : [value.type];
   const nullable = types.includes("null");
   let result;

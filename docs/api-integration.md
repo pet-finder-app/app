@@ -105,7 +105,9 @@ upgrade support.
   reassignment, binary photo uploads, interest lists, organization-started
   conversations and organization analytics.
 - Posts, post likes, follows, the following feed, notifications, unread counts
-  and conversation read cursors.
+  and conversation read cursors. Notifications carry Go-written pt-BR `title`
+  and `body` plus the `organization` involved (its logo is shown when Go serves
+  it) and are filtered by `audience`/`organization_id` per context.
 - Direct-transfer donations: payment details, donor reports with receipts,
   organization decisions and totals.
 - Agreement templates and signing, post-adoption follow-ups, surrender/return

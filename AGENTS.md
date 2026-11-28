@@ -109,7 +109,12 @@ workflows. Do not implement missing backend features in Next.js.
   never processes payments. The NGO confirms or marks them not found.
 - NGO posts, likes, follows, the following feed and notifications use Go's
   community routes; notification links come from `audience` and
-  `application_id`, never from guessing the viewer's role.
+  `application_id`, never from guessing the viewer's role. Show Go's `title`,
+  `body` and `organization` as given; do not compose notification text in the
+  app. `/adopter/notifications` lists `audience=requester` and
+  `/ngo/notifications` the selected NGO's (`audience=organization` plus
+  `organization_id`); bells and mark-all-read use the same filter. Messages
+  create no notifications.
 - Home filters (including species), grid preview history, progressive batches,
   and scroll snapshots stay in `src/app/_components`. Shared presentation stays in `components/posts`.
   Preserve Next.js history fields and use its native History integration.
@@ -133,9 +138,8 @@ workflows. Do not implement missing backend features in Next.js.
   proxy upgrades). Close code 4001 reconnects with a new ticket. While the
   socket is down, history polls and sends fall back to REST. History loads older
   pages with the exclusive `before` cursor; preserve scroll position. Do not
-  invent unread counts or delivery receipts: unread counts come from
-  `/v1/conversations/unread` and `/v1/notifications/unread`, and the thread
-  advances Go's read cursor. Known limitations live in `docs/known-gaps.md`.
+  invent unread counts or delivery receipts: message unread counts come from
+  `/v1/conversations/unread`, and the thread advances Go's read cursor. Known limitations live in `docs/known-gaps.md`.
 
 ## Component ownership
 

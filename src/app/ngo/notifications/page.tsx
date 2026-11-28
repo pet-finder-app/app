@@ -1,12 +1,20 @@
 import { BackendShell } from "@/components/backend/backend-shell";
+import { OrganizationSelection } from "@/components/backend/organization-selection";
 import { NotificationList } from "@/components/community/notification-list";
-import { getCurrentUser } from "@/lib/backend/server";
+import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
 
 export default async function Page() {
   await getCurrentUser();
+  const organization = await getCurrentOrganization();
   return (
     <BackendShell title="Notificações" organization>
-      <NotificationList />
+      {organization ? (
+        <NotificationList
+          filter={{ audience: "organization", organizationId: organization.id }}
+        />
+      ) : (
+        <OrganizationSelection />
+      )}
     </BackendShell>
   );
 }

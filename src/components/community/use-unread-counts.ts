@@ -3,6 +3,7 @@
 import {
   conversationUnreadOptions,
   notificationUnreadOptions,
+  type NotificationFilter,
 } from "@/lib/api/community";
 import { queryKeys } from "@/lib/api/keys";
 import { hasNextPage } from "@/lib/api/pagination";
@@ -10,9 +11,10 @@ import { conversationsOptions } from "@/lib/api/queries";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
- * Whose conversations a badge counts: the person's own, or one organization's.
- * Go's unread total mixes both (it includes every organization the person is
- * an active member of), so each navigation keeps only its own conversations.
+ * Whose conversations and notifications a badge counts: the person's own, or
+ * one organization's. Go's unread conversation total mixes both (it includes
+ * every organization the person is an active member of), so each navigation
+ * keeps only its own conversations; notifications are filtered by Go.
  */
 export type UnreadScope =
   | { kind: "personal" }
@@ -27,7 +29,13 @@ export function useUnreadCounts(scope: UnreadScope = { kind: "personal" }) {
   const organizationId =
     scope.kind === "organization" ? scope.organizationId : undefined;
   const isReady = scope.kind === "personal" || Boolean(organizationId);
-  const notifications = useQuery(notificationUnreadOptions());
+  const notificationFilter: NotificationFilter = organizationId
+    ? { audience: "organization", organizationId }
+    : { audience: "requester" };
+  const notifications = useQuery({
+    ...notificationUnreadOptions(notificationFilter),
+    enabled: isReady,
+  });
   const conversations = useQuery(conversationUnreadOptions());
   // IDs of the conversations this navigation lists, across all of Go's pages.
   const listed = useQuery({
@@ -59,7 +67,7 @@ export function useUnreadCounts(scope: UnreadScope = { kind: "personal" }) {
         )
       : 0;
   return {
-    notifications: notifications.data?.count ?? 0,
+    notifications: isReady ? (notifications.data?.count ?? 0) : 0,
     messages,
   };
 }

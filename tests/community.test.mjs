@@ -6,11 +6,13 @@ const {
   communityKeys,
   communityMutations,
   parseTags,
+  notificationsOptions,
+  notificationUnreadOptions,
   postListOptions,
   postMediaHref,
 } = await import("../src/lib/api/community.ts");
 const { queryKeys } = await import("../src/lib/api/keys.ts");
-const { notificationHref, notificationLabel, NOTIFICATION_KINDS } =
+const { notificationHref, NOTIFICATION_KINDS } =
   await import("../src/components/community/notification-labels.ts");
 const execute = (client, options, input) =>
   client.getMutationCache().build(client, options).execute(input);
@@ -149,11 +151,16 @@ test("notification reads and conversation cursors refresh unread counts only", a
       });
     return new Response(null, { status: 204 });
   });
-  client.setQueryData(communityKeys.notificationUnread, { count: 2 });
+  const filter = { audience: "organization", organizationId: "o1" };
+  client.setQueryData(communityKeys.notificationUnread(filter), { count: 2 });
   client.setQueryData(communityKeys.conversationUnread, {});
   client.setQueryData(queryKeys.messages("c"), []);
-  await execute(client, communityMutations.readNotifications(), "n");
-  await execute(client, communityMutations.readNotifications(), undefined);
+  await execute(client, communityMutations.readNotifications(filter), "n");
+  await execute(
+    client,
+    communityMutations.readNotifications(filter),
+    undefined,
+  );
   const state = await execute(
     client,
     communityMutations.markConversationRead(),
@@ -162,14 +169,18 @@ test("notification reads and conversation cursors refresh unread counts only", a
   assert.equal(state.lastReadMessageId, "m");
   assert.deepEqual(calls, [
     ["PUT /api/backend/v1/notifications/n/read", undefined],
-    ["PUT /api/backend/v1/notifications/read", undefined],
+    [
+      "PUT /api/backend/v1/notifications/read?audience=organization&organization_id=o1",
+      undefined,
+    ],
     [
       "PUT /api/backend/v1/conversations/c/read-state",
       JSON.stringify({ message_id: "m" }),
     ],
   ]);
   assert.equal(
-    client.getQueryState(communityKeys.notificationUnread).isInvalidated,
+    client.getQueryState(communityKeys.notificationUnread(filter))
+      .isInvalidated,
     true,
   );
   assert.equal(
@@ -183,7 +194,7 @@ test("notification reads and conversation cursors refresh unread counts only", a
   );
 });
 
-test("the conversation cursor also refreshes message notifications", async (t) => {
+test("messages create no notifications, so the cursor leaves them alone", async (t) => {
   const client = createQueryClient();
   t.after(() => client.clear());
   t.mock.method(globalThis, "fetch", async () =>
@@ -193,17 +204,82 @@ test("the conversation cursor also refreshes message notifications", async (t) =
       unread_count: 0,
     }),
   );
-  client.setQueryData(communityKeys.notificationUnread, { count: 1 });
-  client.setQueryData(communityKeys.notificationList, { pages: [] });
+  const filter = { audience: "requester" };
+  client.setQueryData(communityKeys.notificationUnread(filter), { count: 1 });
   await execute(client, communityMutations.markConversationRead(), {
     conversationId: "c",
     messageId: "m",
   });
-  for (const key of [
-    communityKeys.notificationUnread,
-    communityKeys.notificationList,
-  ])
-    assert.equal(client.getQueryState(key).isInvalidated, true);
+  assert.equal(
+    client.getQueryState(communityKeys.notificationUnread(filter))
+      .isInvalidated,
+    false,
+  );
+});
+
+test("notification lists send Go's audience and organization filters", async (t) => {
+  const client = createQueryClient();
+  t.after(() => client.clear());
+  const urls = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    urls.push(url);
+    if (url.includes("/unread")) return Response.json({ count: 3 });
+    return Response.json({
+      items: [
+        {
+          id: "n1",
+          kind: "donation",
+          subject_id: "d1",
+          event: "confirmed",
+          title: "Doação confirmada",
+          body: "Patas confirmou o recebimento da sua doação de R$ 25,00. Obrigado!",
+          application_id: null,
+          audience: "requester",
+          organization: {
+            id: "o1",
+            display_name: "Patas",
+            slug: "patas",
+            logo_url: "",
+          },
+          created_at: "2026-11-28T12:00:00Z",
+          read_at: null,
+        },
+        {
+          id: "n2",
+          kind: "verification",
+          subject_id: "v1",
+          event: "approved",
+          title: "Identidade verificada",
+          body: "Sua verificação foi aprovada.",
+          application_id: null,
+          audience: "requester",
+          organization: null,
+          created_at: "2026-11-28T12:00:00Z",
+          read_at: null,
+        },
+      ],
+      page: { page: 1, page_size: 20, total: 2 },
+    });
+  });
+  const personal = await client.fetchInfiniteQuery(
+    notificationsOptions({ audience: "requester" }),
+  );
+  const [donation, verification] = personal.pages[0].items;
+  assert.equal(donation.title, "Doação confirmada");
+  assert.equal(donation.organization.displayName, "Patas");
+  assert.equal(verification.organization, null);
+  const unread = await client.fetchQuery(
+    notificationUnreadOptions({
+      audience: "organization",
+      organizationId: "o1",
+    }),
+  );
+  assert.equal(unread.count, 3);
+  assert.match(urls[0], /\/v1\/notifications\?audience=requester&page=1&/);
+  assert.equal(
+    urls[1],
+    "/api/backend/v1/notifications/unread?audience=organization&organization_id=o1",
+  );
 });
 
 test("post pages follow Go's total across all pages", async (t) => {
@@ -240,8 +316,6 @@ const target = (kind, audience, extra = {}) => ({
 test("every notification kind links to its page on the right side", () => {
   const app = { applicationId: "a1" };
   const cases = [
-    [target("message", "requester"), "/adopter/conversations/s%2F1"],
-    [target("message", "organization"), "/ngo/conversations/s%2F1"],
     [target("application", "requester", app), "/adopter/adoptions/a1"],
     [target("application", "organization", app), "/ngo/adoptions/a1"],
     [target("application", "requester"), "/adopter/adoptions/s%2F1"],
@@ -260,6 +334,8 @@ test("every notification kind links to its page on the right side", () => {
     [target("surrender", "organization"), "/ngo/surrenders/s%2F1"],
     [target("post", "requester"), "/feed/posts/s%2F1"],
     [target("verification", "requester"), "/me"],
+    [target("verification", "organization"), "/ngo/settings"],
+    [target("message", "requester"), null],
     [target("unknown_kind", "requester"), null],
   ];
   for (const [input, href] of cases)
@@ -270,5 +346,4 @@ test("every notification kind links to its page on the right side", () => {
     );
   const covered = new Set(cases.map(([input]) => input.kind));
   for (const kind of NOTIFICATION_KINDS) assert.ok(covered.has(kind), kind);
-  assert.equal(notificationLabel("unknown_kind"), "Nova notificação");
 });

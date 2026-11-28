@@ -49,8 +49,20 @@ export const communityKeys = {
     [...queryKeys.organization(organizationId), "followers"] as const,
   following: [...queryKeys.organizations, "following"] as const,
   notifications: ["notifications"],
-  notificationList: ["notifications", "list"],
-  notificationUnread: ["notifications", "unread"],
+  notificationList: (filter: NotificationFilter) =>
+    [
+      "notifications",
+      "list",
+      filter.audience,
+      filter.organizationId ?? "all",
+    ] as const,
+  notificationUnread: (filter: NotificationFilter) =>
+    [
+      "notifications",
+      "unread",
+      filter.audience,
+      filter.organizationId ?? "all",
+    ] as const,
   conversationUnread: [...queryKeys.conversations, "unread"] as const,
   readState: (conversationId: string) =>
     [...queryKeys.conversations, conversationId, "read-state"] as const,
@@ -137,28 +149,48 @@ export function followingOptions() {
   });
 }
 
-export function notificationsOptions() {
+/**
+ * Which notifications a screen shows: those addressed to the person
+ * (`requester`), or those received as a member of one organization.
+ */
+export type NotificationFilter =
+  | { audience: "requester"; organizationId?: undefined }
+  | { audience: "organization"; organizationId: string };
+
+/** Go's `audience` and `organization_id` filters as query parameters. */
+export function notificationFilterParams(filter: NotificationFilter) {
+  const params = new URLSearchParams({ audience: filter.audience });
+  if (filter.organizationId)
+    params.set("organization_id", filter.organizationId);
+  return params;
+}
+
+export function notificationsOptions(filter: NotificationFilter) {
   return infiniteQueryOptions({
-    queryKey: communityKeys.notificationList,
+    queryKey: communityKeys.notificationList(filter),
     initialPageParam: 1,
-    queryFn: ({ pageParam, signal }) =>
-      requestData(
-        backendPath(
-          `/v1/notifications?page=${pageParam}&page_size=${LIST_PAGE_SIZE}`,
-        ),
+    queryFn: ({ pageParam, signal }) => {
+      const params = notificationFilterParams(filter);
+      params.set("page", String(pageParam));
+      params.set("page_size", String(LIST_PAGE_SIZE));
+      return requestData(
+        backendPath(`/v1/notifications?${params}`),
         collectionResponseNotificationResponseSchema,
         { signal },
-      ),
+      );
+    },
     getNextPageParam: nextPageParam,
   });
 }
 
-export function notificationUnreadOptions() {
+export function notificationUnreadOptions(filter: NotificationFilter) {
   return queryOptions({
-    queryKey: communityKeys.notificationUnread,
+    queryKey: communityKeys.notificationUnread(filter),
     queryFn: ({ signal }) =>
       requestData(
-        backendPath("/v1/notifications/unread"),
+        backendPath(
+          `/v1/notifications/unread?${notificationFilterParams(filter)}`,
+        ),
         countResponseSchema,
         { signal },
       ),
@@ -280,8 +312,8 @@ export const communityMutations = {
         return input;
       },
     }),
-  /** Without an id, marks every notification read. */
-  readNotifications: () =>
+  /** Without an id, marks every notification matching `filter` read. */
+  readNotifications: (filter: NotificationFilter) =>
     mutationOptions({
       mutationKey: communityMutationKeys.notificationRead,
       meta: { invalidates: [communityKeys.notifications] },
@@ -290,24 +322,18 @@ export const communityMutations = {
           backendPath(
             id
               ? `/v1/notifications/${encodeURIComponent(id)}/read`
-              : "/v1/notifications/read",
+              : `/v1/notifications/read?${notificationFilterParams(filter)}`,
           ),
           emptyResult,
           { method: "PUT" },
         ),
     }),
-  /**
-   * Advance the read cursor; Go never moves it backwards. Go also marks the
-   * conversation's message notifications read, so their badge refreshes too.
-   */
+  /** Advance the read cursor; Go never moves it backwards. */
   markConversationRead: () =>
     mutationOptions({
       mutationKey: communityMutationKeys.conversationRead,
       meta: {
-        invalidates: [
-          communityKeys.conversationUnread,
-          communityKeys.notifications,
-        ],
+        invalidates: [communityKeys.conversationUnread],
       },
       mutationFn: (input: { conversationId: string; messageId: string }) =>
         requestData(

@@ -2,21 +2,34 @@
 
 import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button, FormError, cn } from "@/components/ui";
-import { communityMutations, notificationsOptions } from "@/lib/api/community";
+import { PawIcon } from "@/components/brand/paw-icon";
+import { Button, EmptyState, FormError, cn } from "@/components/ui";
+import {
+  communityMutations,
+  notificationsOptions,
+  type NotificationFilter,
+} from "@/lib/api/community";
 import type { NotificationResponse } from "@/lib/backend/contracts";
 import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
+import { Bell } from "lucide-react";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { notificationHref, notificationLabel } from "./notification-labels";
+import { notificationHref } from "./notification-labels";
+import { organizationIdentity } from "./organization-identity";
+
+type NotificationListProps = {
+  /** Personal notifications, or those received for one organization. */
+  filter: NotificationFilter;
+};
 
 /**
- * The signed-in person's Go notifications with read actions. Each item links
- * to the adopter or NGO page for its side of the case (Go's `audience`).
+ * Go notifications with read actions. Go writes each title and body; items
+ * link to the adopter or NGO page for their side of the case (`audience`).
  */
-export function NotificationList() {
+export function NotificationList({ filter }: NotificationListProps) {
   const router = useRouter();
-  const query = useInfiniteQuery(notificationsOptions());
-  const read = useMutation(communityMutations.readNotifications());
+  const query = useInfiniteQuery(notificationsOptions(filter));
+  const read = useMutation(communityMutations.readNotifications(filter));
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const hasUnread = items.some((item) => item.readAt === null);
 
@@ -48,13 +61,12 @@ export function NotificationList() {
         {read.error?.message}
       </FormError>
       {query.data && items.length === 0 ? (
-        <p>Você não tem notificações.</p>
+        <EmptyState icon={Bell}>Você não tem notificações.</EmptyState>
       ) : null}
       <ul className="flex flex-col gap-2">
         {items.map((item) => {
           const isUnread = item.readAt === null;
           const href = notificationHref(item);
-          const label = notificationLabel(item.kind);
           return (
             <li key={item.id}>
               <button
@@ -66,6 +78,33 @@ export function NotificationList() {
                   isUnread ? "bg-secondary" : "bg-white",
                 )}
               >
+                <NotificationIcon organization={item.organization} />
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className={cn(isUnread && "font-bold")}>
+                    {item.title}
+                    {isUnread ? (
+                      <span className="sr-only"> (não lida)</span>
+                    ) : null}
+                  </span>
+                  {item.body ? (
+                    <span className="text-sm break-words text-neutral-700">
+                      {item.body}
+                    </span>
+                  ) : null}
+                  <span className="text-xs text-neutral-600">
+                    {item.organization ? (
+                      <>{item.organization.displayName} · </>
+                    ) : null}
+                    <time dateTime={item.createdAt}>
+                      {formatDate(item.createdAt)}
+                    </time>
+                  </span>
+                  {!href && isUnread ? (
+                    <span className="text-xs text-neutral-600">
+                      Toque para marcar como lida.
+                    </span>
+                  ) : null}
+                </span>
                 <span
                   aria-hidden="true"
                   className={cn(
@@ -73,25 +112,6 @@ export function NotificationList() {
                     isUnread ? "bg-accent-tertiary" : "bg-transparent",
                   )}
                 />
-                <span className="flex min-w-0 flex-col gap-0.5">
-                  <span className={cn(isUnread && "font-bold")}>
-                    {label}
-                    {isUnread ? (
-                      <span className="sr-only"> (não lida)</span>
-                    ) : null}
-                  </span>
-                  <time
-                    dateTime={item.createdAt}
-                    className="text-xs text-neutral-600"
-                  >
-                    {formatDate(item.createdAt)}
-                  </time>
-                  {!href && isUnread ? (
-                    <span className="text-xs text-neutral-600">
-                      Toque para marcar como lida.
-                    </span>
-                  ) : null}
-                </span>
               </button>
             </li>
           );
@@ -107,5 +127,37 @@ export function NotificationList() {
         </Button>
       ) : null}
     </section>
+  );
+}
+
+type NotificationIconProps = {
+  organization: NotificationResponse["organization"];
+};
+
+/** The organization's logo when Go serves one, otherwise a neutral icon. */
+function NotificationIcon({ organization }: NotificationIconProps) {
+  const logoUrl = organization
+    ? organizationIdentity({
+        name: organization.displayName,
+        slug: organization.slug,
+        logoUrl: organization.logoUrl || null,
+      }).logoUrl
+    : null;
+  return (
+    <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-white text-accent-tertiary ring-1 ring-border-light">
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt=""
+          fill
+          sizes="40px"
+          className="object-cover"
+        />
+      ) : organization ? (
+        <PawIcon className="size-5" />
+      ) : (
+        <Bell className="size-5" aria-hidden="true" />
+      )}
+    </span>
   );
 }

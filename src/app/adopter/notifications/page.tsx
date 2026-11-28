@@ -6,7 +6,7 @@ export default async function Page() {
   await getCurrentUser();
   return (
     <BackendShell title="Notificações">
-      <NotificationList />
+      <NotificationList filter={{ audience: "requester" }} />
     </BackendShell>
   );
 }

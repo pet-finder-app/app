@@ -1587,24 +1587,47 @@ export type CollectionResponseMessage = z.output<
   typeof collectionResponseMessageSchema
 >;
 
+export const organizationSummarySchema = z
+  .object({
+    display_name: z.string(),
+    id: z.string(),
+    logo_url: z.string(),
+    slug: z.string(),
+  })
+  .transform((value) => ({
+    displayName: value["display_name"],
+    id: value["id"],
+    logoUrl: value["logo_url"],
+    slug: value["slug"],
+  }));
+export type OrganizationSummary = z.output<typeof organizationSummarySchema>;
+
 export const notificationResponseSchema = z
   .object({
     application_id: z.string().nullable(),
     audience: z.enum(["requester", "organization"]),
+    body: z.string(),
     created_at: z.string(),
+    event: z.string(),
     id: z.string(),
     kind: z.string(),
+    organization: organizationSummarySchema.nullable(),
     read_at: z.string().nullable(),
     subject_id: z.string(),
+    title: z.string(),
   })
   .transform((value) => ({
     applicationId: value["application_id"],
     audience: value["audience"],
+    body: value["body"],
     createdAt: value["created_at"],
+    event: value["event"],
     id: value["id"],
     kind: value["kind"],
+    organization: value["organization"],
     readAt: value["read_at"],
     subjectId: value["subject_id"],
+    title: value["title"],
   }));
 export type NotificationResponse = z.output<typeof notificationResponseSchema>;
 

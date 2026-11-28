@@ -1,8 +1,7 @@
 import type { NotificationResponse } from "@/lib/backend/contracts";
 
-/** Notification kinds written by Go database triggers and handlers. */
+/** Notification kinds Go writes; titles and bodies come from Go itself. */
 export const NOTIFICATION_KINDS = [
-  "message",
   "application",
   "post",
   "appointment",
@@ -14,24 +13,8 @@ export const NOTIFICATION_KINDS = [
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
-export const NOTIFICATION_LABELS: Record<NotificationKind, string> = {
-  message: "Nova mensagem em uma conversa",
-  application: "Atualização em um pedido de adoção",
-  post: "Nova publicação de uma ONG que você segue",
-  appointment: "Agendamento criado ou alterado",
-  surrender: "Atualização em uma solicitação de entrega",
-  donation: "Atualização em uma doação",
-  followup: "Atualização no acompanhamento pós-adoção",
-  followup_due: "Relato de acompanhamento pendente",
-  verification: "Resultado de uma verificação",
-};
-
 export const isNotificationKind = (kind: string): kind is NotificationKind =>
   (NOTIFICATION_KINDS as readonly string[]).includes(kind);
-
-/** Label for any kind; kinds newer than this app get a generic text. */
-export const notificationLabel = (kind: string) =>
-  isNotificationKind(kind) ? NOTIFICATION_LABELS[kind] : "Nova notificação";
 
 export type NotificationTarget = Pick<
   NotificationResponse,
@@ -59,7 +42,6 @@ const RESOLVERS: Record<
   NotificationKind,
   (target: NotificationTarget) => string | null
 > = {
-  message: (n) => sidePath(n.audience, `conversations/${segment(n.subjectId)}`),
   // The subject is the application itself, so it backs up a missing id.
   application: (n) =>
     adoptionPath({ ...n, applicationId: n.applicationId ?? n.subjectId }),
@@ -72,8 +54,10 @@ const RESOLVERS: Record<
       : `/adopter/donate/history/${segment(n.subjectId)}`,
   surrender: (n) => sidePath(n.audience, `surrenders/${segment(n.subjectId)}`),
   post: (n) => `/feed/posts/${segment(n.subjectId)}`,
-  // Go addresses verification results to the person who submitted them.
-  verification: () => "/me",
+  // Go addresses verification results to the person who submitted them:
+  // personal results to the person, organization results as a member.
+  verification: (n) =>
+    n.audience === "organization" ? "/ngo/settings" : "/me",
 };
 
 /** Where a notification's subject can be opened, or null when no page fits. */
