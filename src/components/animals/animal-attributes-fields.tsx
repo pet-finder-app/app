@@ -151,10 +151,10 @@ export function AnimalAttributesFields({
             label: ENERGY_LABELS[level],
           })),
         ]}
-        onChange={(event) =>
+        onValueChange={(selected) =>
           onChange({
             ...value,
-            energyLevel: energyChoiceSchema.parse(event.target.value),
+            energyLevel: energyChoiceSchema.parse(selected),
           })
         }
       />
@@ -176,10 +176,10 @@ export function AnimalAttributesFields({
           label="Vacinado"
           value={value.vaccinated}
           options={TRI_STATE_OPTIONS}
-          onChange={(event) =>
+          onValueChange={(selected) =>
             onChange({
               ...value,
-              vaccinated: triStateSchema.parse(event.target.value),
+              vaccinated: triStateSchema.parse(selected),
             })
           }
         />
@@ -189,10 +189,10 @@ export function AnimalAttributesFields({
           label="Castrado"
           value={value.neutered}
           options={TRI_STATE_OPTIONS}
-          onChange={(event) =>
+          onValueChange={(selected) =>
             onChange({
               ...value,
-              neutered: triStateSchema.parse(event.target.value),
+              neutered: triStateSchema.parse(selected),
             })
           }
         />

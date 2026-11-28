@@ -165,8 +165,8 @@ function AnimalEditor({
                 value: item.id,
                 label: item.name,
               }))}
-              onChange={(event) =>
-                setDraft({ ...draft, organizationId: event.target.value })
+              onValueChange={(selected) =>
+                setDraft({ ...draft, organizationId: selected })
               }
             />
             <p>O animal será enviado para análise da organização.</p>
@@ -191,10 +191,10 @@ function AnimalEditor({
             value,
             label: SPECIES_LABELS[value],
           }))}
-          onChange={(event) =>
+          onValueChange={(selected) =>
             setDraft({
               ...draft,
-              species: animalSpeciesSchema.parse(event.target.value),
+              species: animalSpeciesSchema.parse(selected),
             })
           }
         />
@@ -208,8 +208,8 @@ function AnimalEditor({
             { value: "male", label: "Macho" },
             { value: "female", label: "Fêmea" },
           ]}
-          onChange={(event) =>
-            setDraft({ ...draft, sex: sex.parse(event.target.value) })
+          onValueChange={(selected) =>
+            setDraft({ ...draft, sex: sex.parse(selected) })
           }
         />
         <Select
@@ -223,8 +223,8 @@ function AnimalEditor({
             { value: "large", label: "Grande" },
             { value: "extra_large", label: "Muito grande" },
           ]}
-          onChange={(event) =>
-            setDraft({ ...draft, size: size.parse(event.target.value) })
+          onValueChange={(selected) =>
+            setDraft({ ...draft, size: size.parse(selected) })
           }
         />
         <Input

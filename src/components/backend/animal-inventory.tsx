@@ -55,9 +55,7 @@ export function AnimalInventory({
                 ? "Todas as situações"
                 : LIFECYCLE_STATUS_LABELS[value],
           }))}
-          onChange={(event) =>
-            setStatus(statusSchema.parse(event.target.value))
-          }
+          onValueChange={(selected) => setStatus(statusSchema.parse(selected))}
         />
       ) : null}
       <QueryStatus query={query} />

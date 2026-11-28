@@ -83,7 +83,7 @@ export function ReassignOrganizationSheet({
         placeholder="Escolha uma ONG verificada"
         value={organizationId}
         options={options}
-        onChange={(event) => setOrganizationId(event.target.value)}
+        onValueChange={(selected) => setOrganizationId(selected)}
       />
       {organizations.hasNextPage ? (
         <Button

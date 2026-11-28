@@ -82,6 +82,14 @@ preserving native checkbox semantics; use wrapping groups for multiple choices.
 Unchecked boxes remain white. `variant="default"` retains the white box with a
 primary-green checkmark when an explicit alternative is needed.
 
+`Select` uses Radix Select (`radix-ui`) styled with the field tokens: the
+trigger matches `Input`, and the list opens in a rounded white popover with a soft shadow, `secondary` highlight, and an `accent-tertiary`
+check on the chosen option. Pass `onValueChange(value)` instead of a native
+`onChange`. An option with an empty `value` is allowed (for "Não informado");
+`placeholder` shows while nothing is chosen. Inside a `BottomSheet`, the list
+renders within the modal dialog so it stays above the top layer. Never add a
+native `<select>`.
+
 ## Components
 
 | Component | Purpose |

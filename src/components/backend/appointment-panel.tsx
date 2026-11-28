@@ -251,10 +251,10 @@ function AppointmentForm({ applicationId }: AppointmentFormProps) {
             { value: "delivery", label: "Entrega" },
             { value: "follow_up", label: "Acompanhamento" },
           ]}
-          onChange={(event) =>
+          onValueChange={(selected) =>
             setDraft({
               ...draft,
-              purpose: purposeSchema.parse(event.target.value),
+              purpose: purposeSchema.parse(selected),
             })
           }
         />

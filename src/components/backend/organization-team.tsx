@@ -88,7 +88,7 @@ export function OrganizationTeam({
               { value: "representative", label: "Representação" },
               { value: "moderator", label: "Moderação" },
             ]}
-            onChange={(event) => setRole(roleSchema.parse(event.target.value))}
+            onValueChange={(selected) => setRole(roleSchema.parse(selected))}
           />
           <Button type="submit" loading={invite.isPending}>
             Convidar membro

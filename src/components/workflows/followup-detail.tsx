@@ -69,9 +69,7 @@ function ReportForm({ followupId }: { followupId: string }) {
         id="followup-welfare"
         label="Como está o animal?"
         value={welfare}
-        onChange={(event) =>
-          setWelfare(welfareSchema.parse(event.target.value))
-        }
+        onValueChange={(selected) => setWelfare(welfareSchema.parse(selected))}
         options={options(WELFARE_LABELS)}
       />
       <Textarea

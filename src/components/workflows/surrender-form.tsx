@@ -175,7 +175,7 @@ export function SurrenderForm({ initialApplicationId }: SurrenderFormProps) {
               required
               placeholder="Escolha o animal"
               value={applicationId}
-              onChange={(event) => setApplicationId(event.target.value)}
+              onValueChange={(selected) => setApplicationId(selected)}
               options={completed.map((item) => ({
                 value: item.id,
                 label: item.label,
@@ -203,7 +203,7 @@ export function SurrenderForm({ initialApplicationId }: SurrenderFormProps) {
             required
             placeholder="Escolha uma ONG verificada"
             value={organizationId}
-            onChange={(event) => setOrganizationId(event.target.value)}
+            onValueChange={(selected) => setOrganizationId(selected)}
             options={(organizations.data?.items ?? []).map((item) => ({
               value: item.id,
               label: item.location?.city
@@ -216,7 +216,7 @@ export function SurrenderForm({ initialApplicationId }: SurrenderFormProps) {
               id="surrender-animal"
               label="Animal já cadastrado por você (opcional)"
               value={animalId}
-              onChange={(event) => setAnimalId(event.target.value)}
+              onValueChange={(selected) => setAnimalId(selected)}
               options={[
                 { value: "", label: "Informar os dados de outro animal" },
                 ...ownAnimals.map((item) => ({

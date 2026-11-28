@@ -105,10 +105,10 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
         id={`${idPrefix}-species`}
         label="Espécie"
         value={value.species}
-        onChange={(event) =>
+        onValueChange={(selected) =>
           onChange({
             ...value,
-            species: speciesSchema.parse(event.target.value),
+            species: speciesSchema.parse(selected),
           })
         }
         options={options(SPECIES_LABELS)}
@@ -118,8 +118,8 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
           id={`${idPrefix}-sex`}
           label="Sexo"
           value={value.sex}
-          onChange={(event) =>
-            onChange({ ...value, sex: sexSchema.parse(event.target.value) })
+          onValueChange={(selected) =>
+            onChange({ ...value, sex: sexSchema.parse(selected) })
           }
           options={options(SEX_LABELS)}
         />
@@ -127,8 +127,8 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
           id={`${idPrefix}-size`}
           label="Porte"
           value={value.size}
-          onChange={(event) =>
-            onChange({ ...value, size: sizeSchema.parse(event.target.value) })
+          onValueChange={(selected) =>
+            onChange({ ...value, size: sizeSchema.parse(selected) })
           }
           options={options(SIZE_LABELS)}
         />

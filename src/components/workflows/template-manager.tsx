@@ -48,7 +48,7 @@ function TemplateForm({ organizationId }: { organizationId: string }) {
         id="template-kind"
         label="Tipo de termo"
         value={kind}
-        onChange={(event) => setKind(kindSchema.parse(event.target.value))}
+        onValueChange={(selected) => setKind(kindSchema.parse(selected))}
         options={options(AGREEMENT_KIND_LABELS)}
       />
       <Textarea

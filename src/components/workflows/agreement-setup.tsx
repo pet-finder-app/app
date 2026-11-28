@@ -82,7 +82,7 @@ export function AgreementSetup({
             required
             placeholder="Escolha um modelo"
             value={templateId}
-            onChange={(event) => setTemplateId(event.target.value)}
+            onValueChange={(selected) => setTemplateId(selected)}
             options={available.map((template) => ({
               value: template.id,
               label: `Versão ${template.version} · ${formatDate(template.createdAt)}`,
@@ -104,7 +104,7 @@ export function AgreementSetup({
             required
             placeholder="Escolha um membro"
             value={representativeId}
-            onChange={(event) => setRepresentativeId(event.target.value)}
+            onValueChange={(selected) => setRepresentativeId(selected)}
             options={representatives.map((member) => ({
               value: member.userId ?? "",
               label: member.displayName,

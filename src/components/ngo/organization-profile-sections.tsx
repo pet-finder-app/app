@@ -239,8 +239,8 @@ export function OrganizationProfileSections({
               label: ORGANIZATION_TYPE_LABELS[type],
             })),
           ]}
-          onChange={(event) =>
-            setPublicDraft({ ...publicDraft, type: event.target.value })
+          onValueChange={(selected) =>
+            setPublicDraft({ ...publicDraft, type: selected })
           }
         />
         <MediaUploadField
