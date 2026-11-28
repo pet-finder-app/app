@@ -1,8 +1,9 @@
 "use client";
-import { Button } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { hasNextPage, pageCount } from "@/lib/api/pagination";
 import { applicationsOptions } from "@/lib/api/queries";
 import { useQuery } from "@tanstack/react-query";
+import { ClipboardList } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { APPLICATION_STATUS_LABELS } from "./labels";
@@ -24,9 +25,12 @@ export function ApplicationList({
   const pages = meta ? pageCount(meta) : 1;
   return (
     <>
-      <QueryStatus query={query} />
+      <QueryStatus query={query} hasPendingText={false} />
+      {query.isPending ? <LoadingState /> : null}
       {query.data && !query.data.items.length ? (
-        <p>Nenhum pedido de adoção encontrado.</p>
+        <EmptyState icon={ClipboardList} hidesPageTitle>
+          Nenhum pedido de adoção encontrado.
+        </EmptyState>
       ) : null}
       {meta && meta.total ? (
         <p className="text-sm text-neutral-600">

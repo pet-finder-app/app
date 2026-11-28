@@ -1,9 +1,10 @@
 "use client";
 import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { surrendersOptions } from "@/lib/api/workflows";
 import { useInfiniteQuery } from "@tanstack/react-query";
+import { ArrowLeftRight } from "lucide-react";
 import Link from "next/link";
 import { SURRENDER_KIND_LABELS, SURRENDER_STATUS_LABELS } from "./labels";
 
@@ -20,9 +21,12 @@ export function SurrenderList({ organizationId }: SurrenderListProps) {
   const base = organizationId ? "/ngo/surrenders" : "/adopter/surrenders";
   return (
     <>
-      <QueryStatus query={query} />
+      <QueryStatus query={query} hasPendingText={false} />
+      {query.isPending ? <LoadingState /> : null}
       {query.data && !items.length ? (
-        <p>Nenhuma solicitação de entrega ou devolução.</p>
+        <EmptyState icon={ArrowLeftRight} hidesPageTitle>
+          Nenhuma solicitação de entrega ou devolução.
+        </EmptyState>
       ) : null}
       {items.length ? (
         <p className="text-sm text-neutral-600">
