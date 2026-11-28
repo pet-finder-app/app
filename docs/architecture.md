@@ -41,13 +41,13 @@ verification evidence at `/admin/verifications`. The full rules are in the API's
 
 ## Where features live
 
-| Area                          | Pages                                                                    |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| Discovery and animals         | `/`, `/pets/[id]`, `/adopter/favorites`, `/adopter/animals`, `/ngo/pets` |
-| Profile and verification      | `/me`, `/ngo/settings`, `/admin/verifications`                           |
-| Adoptions                     | `/adopter/adoptions`, `/ngo/adoptions`, `/adoptions/[id]/…`              |
-| Conversations                 | `/adopter/conversations`, `/ngo/messages`, `/ngo/conversations/[id]`     |
-| Posts, follows, notifications | `/feed`, `/organizations/[id]`, `/ngo/posts`, `*/notifications`          |
-| Donations                     | `/adopter/donate`, `/ngo/donations`                                      |
-| Surrender and return          | `/adopter/surrenders`, `/ngo/surrenders`, `/surrenders/[id]/agreement`   |
-| NGO administration            | `/ngo/dashboard`, `/ngo/team`, `/ngo/organizations`, `/ngo/register`     |
+| Area                          | Pages                                                                               |
+| ----------------------------- | ----------------------------------------------------------------------------------- |
+| Discovery and animals         | `/`, `/pets/[id]`, `/adopter/favorites`, `/adopter/animals`, `/ngo/pets`            |
+| Profile and verification      | `/me`, `/ngo/settings`, `/admin/verifications`                                      |
+| Adoptions                     | `/adopter/adoptions`, `/ngo/adoptions`, `/adoptions/[id]/…`                         |
+| Conversations                 | `/adopter/conversations`, `/ngo/messages`, `/ngo/conversations/[id]`                |
+| Posts, follows, notifications | `/feed`, `/organizations/[id]`, `/ngo/posts`, `*/notifications`                     |
+| Donations                     | `/adopter/donate`, `/ngo/donations`                                                 |
+| Surrender and return          | `/adopter/surrenders`, `/ngo/surrenders`, `/surrenders/[id]/agreement`              |
+| NGO administration            | `/ngo/dashboard`, `/ngo/manage`, `/ngo/team`, `/ngo/organizations`, `/ngo/register` |

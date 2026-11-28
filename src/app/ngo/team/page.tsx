@@ -6,7 +6,7 @@ export default async function Page() {
   const user = await getCurrentUser();
   const organization = await getCurrentOrganization();
   return (
-    <BackendShell title="Equipe da ONG" organization backHref="/ngo/dashboard">
+    <BackendShell title="Equipe da ONG" organization backHref="/ngo/manage">
       {organization ? (
         <OrganizationTeam organizationId={organization.id} userId={user.id} />
       ) : (

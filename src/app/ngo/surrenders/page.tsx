@@ -16,7 +16,7 @@ export default async function Page() {
     <BackendShell
       title="Entregas e devoluções"
       organization
-      backHref="/ngo/dashboard"
+      backHref="/ngo/manage"
     >
       {!organization ? (
         <OrganizationSelection />

@@ -14,11 +14,7 @@ export default async function Page() {
   const organization = await getCurrentOrganization();
   const membership = await getCurrentMembership();
   return (
-    <BackendShell
-      title="Doações recebidas"
-      organization
-      backHref="/ngo/dashboard"
-    >
+    <BackendShell title="Doações recebidas" organization backHref="/ngo/manage">
       {!organization ? (
         <OrganizationSelection />
       ) : membership?.canManageMembers ? (

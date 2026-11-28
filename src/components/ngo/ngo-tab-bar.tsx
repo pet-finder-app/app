@@ -1,6 +1,5 @@
 "use client";
 
-import { ProfileTabIcon } from "@/components/account/profile-tab-icon";
 import { useUnreadCounts } from "@/components/community/use-unread-counts";
 import feedbackStyles from "@/components/navigation/navigation-feedback.module.css";
 import {
@@ -20,6 +19,7 @@ import {
 import { sessionOptions } from "@/lib/api/queries";
 import { useQuery } from "@tanstack/react-query";
 import {
+  Building2,
   Heart,
   House,
   MessageCircle,
@@ -56,15 +56,11 @@ const TABS: NgoTab[] = [
     label: "Mensagens",
     icon: MessageCircle,
   },
-  {
-    type: "component",
-    href: "/me",
-    label: "Perfil",
-    component: ProfileTabIcon,
-  },
+  // Its page offers "Trocar para o meu perfil" to leave NGO context.
+  { type: "icon", href: "/ngo/manage", label: "ONG", icon: Building2 },
 ];
 
-/** Fixed NGO navigation for dashboard, applications, creation, messages, and profile. */
+/** Fixed NGO navigation for dashboard, applications, creation, messages, and NGO administration. */
 export function NgoTabBar() {
   const pathname = usePathname();
   const createSheet = useRef<BottomSheetHandle>(null);

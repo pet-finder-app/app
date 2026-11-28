@@ -12,7 +12,7 @@ export default async function Page() {
   const organization = await getCurrentOrganization();
   const membership = await getCurrentMembership();
   return (
-    <BackendShell title="Animais da ONG" organization backHref="/ngo/dashboard">
+    <BackendShell title="Animais da ONG" organization backHref="/ngo/manage">
       {organization ? (
         <>
           {membership?.canPublishAnimals &&

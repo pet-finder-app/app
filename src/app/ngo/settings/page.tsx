@@ -16,7 +16,7 @@ export default async function Page() {
     <BackendShell
       title="Configurações da ONG"
       organization
-      backHref="/ngo/dashboard"
+      backHref="/ngo/manage"
     >
       {!organization ? (
         <OrganizationSelection />

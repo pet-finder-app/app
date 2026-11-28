@@ -90,7 +90,7 @@ workflows. Do not implement missing backend features in Next.js.
   details. Renaming a verified organization or changing its PIX key returns it
   to review in Go; `VerificationLossDialog` warns before saving either change.
   Agreement templates (`/ngo/settings/agreement`) belong to
-  `can_manage_applications` members, linked from the dashboard.
+  `can_manage_applications` members, linked from `/ngo/manage`.
   Personal verification only grants a `VerifiedBadge` (on `/me` and in the
   NGO's application views); it does not gate any action. Administrators review
   personal and organization evidence at `/admin/verifications`

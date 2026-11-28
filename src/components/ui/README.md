@@ -182,8 +182,9 @@ above the content. Use `hasHeader` to override that default when needed.
 `headerAction` places a control at the header's right edge; navigated pages use
 it for the notifications bell, which is not a bottom navigation tab.
 `headerLeading` places a control at the left edge; `BackendShell` fills it with
-a "Voltar" link when given `backHref`. NGO pages opened from the dashboard menu
-(other than bottom-tab destinations) link back to `/ngo/dashboard`. Page
+a "Voltar" link when given `backHref`. NGO pages opened from the administration menu
+(other than bottom-tab destinations) link back to `/ngo/manage`, which the
+NGO tab bar opens from its ONG tab in place of the personal profile. Page
 headings belong inside the same content bounds. Forms with fixed actions use
 `ActionBar`, aligned with the page width and device safe area. Bottom navigation
 uses compact padding while keeping 44 px touch targets and bottom safe-area space.

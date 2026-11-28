@@ -15,7 +15,7 @@ export default async function Page() {
   const membership = await getCurrentMembership();
   if (!organization)
     return (
-      <BackendShell title="Publicações" organization backHref="/ngo/dashboard">
+      <BackendShell title="Publicações" organization backHref="/ngo/manage">
         <OrganizationSelection />
       </BackendShell>
     );
@@ -28,7 +28,7 @@ export default async function Page() {
     </LinkButton>
   );
   return (
-    <BackendShell title="Publicações" organization backHref="/ngo/dashboard">
+    <BackendShell title="Publicações" organization backHref="/ngo/manage">
       {!isVerified ? (
         <p role="note">
           Somente ONGs verificadas publicam e exibem publicações. Conclua a

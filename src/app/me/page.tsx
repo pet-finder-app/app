@@ -31,7 +31,7 @@ export default async function ProfilePage() {
       <ProfileForm user={user} />
       <MenuList title="Atividades">
         {organization ? (
-          <MenuLink href="/ngo/dashboard" icon={LayoutDashboard}>
+          <MenuLink href="/ngo/manage" icon={LayoutDashboard}>
             Administrar {organization.name}
           </MenuLink>
         ) : null}
