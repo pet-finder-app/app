@@ -1,10 +1,14 @@
 "use client";
 import {
+  Badge,
   Button,
   Checkbox,
   FormError,
   LinkButton,
   Textarea,
+  iconSize,
+  type BadgeTone,
+  type ButtonVariant,
 } from "@/components/ui";
 import {
   canManageOrganization,
@@ -13,13 +17,39 @@ import {
 import { FollowupPanel } from "@/components/workflows/followup-panel";
 import { ReasonSheet } from "@/components/workflows/reason-sheet";
 import { apiMutations, type ScreeningInput } from "@/lib/api/mutations";
-import { applicationOptions } from "@/lib/api/queries";
+import { animalOptions, applicationOptions } from "@/lib/api/queries";
 import { workflowMutations } from "@/lib/api/workflows";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
+import {
+  Ban,
+  Building2,
+  CalendarDays,
+  Check,
+  ChevronRight,
+  CircleHelp,
+  ClipboardList,
+  FileSignature,
+  Gavel,
+  History,
+  LogOut,
+  MessageCircle,
+  MessageCircleQuestion,
+  MessageSquareQuote,
+  PartyPopper,
+  PawPrint,
+  Send,
+  Undo2,
+  UserRound,
+  X,
+  type LucideIcon,
+} from "lucide-react";
+import Image from "next/image";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { z } from "zod";
+import { AdopterProfileSheet } from "./adopter-profile-sheet";
+import { AnimalSummarySheet } from "./animal-summary-sheet";
 import { AppointmentPanel } from "./appointment-panel";
-import { APPLICATION_STATUS_LABELS, formatDate } from "./labels";
+import { APPLICATION_STATUS_LABELS, formatDate, mediaHref } from "./labels";
 import { QueryStatus } from "./query-status";
 import { VerifiedBadge } from "./verified-badge";
 
@@ -52,7 +82,13 @@ function ScreeningForm({ id }: { id: string }) {
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <h2 className="text-lg font-bold">Triagem para adoção</h2>
+      <h2 className="flex items-center gap-2 text-lg font-bold">
+        <ClipboardList
+          className="size-5 text-accent-tertiary"
+          aria-hidden="true"
+        />
+        Triagem para adoção
+      </h2>
       <Textarea
         id="screening-housing"
         label="Moradia"
@@ -111,13 +147,107 @@ function ScreeningForm({ id }: { id: string }) {
         }
       />
       <FormError id="screening-error">{mutation.error?.message}</FormError>
-      <Button type="submit" loading={mutation.isPending}>
+      <Button type="submit" icon={Send} loading={mutation.isPending}>
         Enviar respostas
       </Button>
       {mutation.isSuccess ? <p role="status">Respostas enviadas.</p> : null}
     </form>
   );
 }
+const DECISIONS: {
+  value: "approved" | "needs_information" | "rejected";
+  label: string;
+  icon: LucideIcon;
+  variant: ButtonVariant;
+}[] = [
+  { value: "approved", label: "Aprovar", icon: Check, variant: "primary" },
+  {
+    value: "needs_information",
+    label: "Pedir informações",
+    icon: MessageCircleQuestion,
+    variant: "outline",
+  },
+  { value: "rejected", label: "Recusar", icon: X, variant: "danger" },
+];
+
+const STATUS_BADGES: Record<string, { tone: BadgeTone; icon: LucideIcon }> = {
+  submitted: { tone: "info", icon: Send },
+  screening: { tone: "info", icon: ClipboardList },
+  more_information_requested: { tone: "warning", icon: MessageCircleQuestion },
+  approved: { tone: "success", icon: Check },
+  rejected: { tone: "danger", icon: X },
+  withdrawn: { tone: "outline", icon: LogOut },
+  completed: { tone: "success", icon: PartyPopper },
+  cancelled: { tone: "danger", icon: Ban },
+};
+
+const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
+
+function ApplicationStatusBadge({ status }: { status: string }) {
+  const badge = STATUS_BADGES[status] ?? { tone: "outline", icon: CircleHelp };
+  const Icon = badge.icon;
+  return (
+    <Badge tone={badge.tone}>
+      <Icon className={iconSize.sm} aria-hidden="true" />
+      {APPLICATION_STATUS_LABELS[status] ?? "Situação não informada"}
+    </Badge>
+  );
+}
+
+type SummaryRowProps = {
+  onClick: () => void;
+  media: ReactNode;
+  title: ReactNode;
+  description: string;
+};
+
+/** Tappable row that opens a sheet with more about the request's subject. */
+function SummaryRow({ onClick, media, title, description }: SummaryRowProps) {
+  return (
+    <button
+      type="button"
+      aria-haspopup="dialog"
+      onClick={onClick}
+      className="flex w-full items-center gap-3 bg-white p-3 text-left hover:bg-primary-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-tertiary"
+    >
+      {media}
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-bold">{title}</span>
+        <span className="block text-sm text-neutral-600">{description}</span>
+      </span>
+      <ChevronRight
+        className="size-5 shrink-0 text-neutral-600"
+        aria-hidden="true"
+      />
+    </button>
+  );
+}
+
+function AnimalThumbnail({ animalId }: { animalId: string }) {
+  const detail = useQuery(animalOptions(animalId));
+  const image = detail.data?.images.find(
+    (item) =>
+      item.moderationStatus === "approved" &&
+      /^https?:\/\//.test(item.storageKey),
+  );
+  return (
+    <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary text-neutral-400">
+      {image ? (
+        <Image
+          unoptimized
+          src={mediaHref(image.storageKey)}
+          alt=""
+          fill
+          sizes="48px"
+          className="object-cover"
+        />
+      ) : (
+        <PawPrint className="size-5" aria-hidden="true" />
+      )}
+    </span>
+  );
+}
+
 const CANCELLABLE_STATUSES = [
   "submitted",
   "screening",
@@ -129,7 +259,7 @@ function ApplicationCancellation({ id }: { id: string }) {
   const [isOpen, setIsOpen] = useState(false);
   return (
     <>
-      <Button variant="danger-ghost" onClick={() => setIsOpen(true)}>
+      <Button variant="danger-ghost" icon={Ban} onClick={() => setIsOpen(true)}>
         Cancelar pedido
       </Button>
       {isOpen ? (
@@ -161,6 +291,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
   const withdrawal = useMutation(apiMutations.withdrawApplication());
   const [reason, setReason] = useState("");
   const [withdrawalReason, setWithdrawalReason] = useState("");
+  const [openSheet, setOpenSheet] = useState<"animal" | "adopter" | null>(null);
   const data = query.data;
   const isApplicant = data?.application.adopterId === userId;
   const canManage =
@@ -174,52 +305,120 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
       <QueryStatus query={query} />
       {data ? (
         <>
-          <h2 className="text-xl font-bold">
-            Adoção de {data.application.animalName}
-          </h2>
-          {isApplicant ? null : (
-            <p className="flex flex-wrap items-center gap-2">
-              Adotante: {data.application.adopterName}
-              <VerifiedBadge
-                status={data.application.adopterVerificationStatus}
+          <div className="flex flex-wrap items-center gap-2">
+            <ApplicationStatusBadge status={data.application.status} />
+            {data.application.createdAt ? (
+              <span className="inline-flex items-center gap-1 text-xs text-neutral-600">
+                <CalendarDays className={iconSize.sm} aria-hidden="true" />
+                Enviado em{" "}
+                {dateFormat.format(new Date(data.application.createdAt))}
+              </span>
+            ) : null}
+          </div>
+          <div className="flex flex-col divide-y divide-border-light overflow-hidden rounded-2xl border border-border-light">
+            {data.application.animalId ? (
+              <SummaryRow
+                onClick={() => setOpenSheet("animal")}
+                media={<AnimalThumbnail animalId={data.application.animalId} />}
+                title={data.application.animalName}
+                description="Ver animal"
               />
-            </p>
-          )}
-          <p>
-            {APPLICATION_STATUS_LABELS[data.application.status] ??
-              "Situação não informada"}
-          </p>
-          <p>{data.application.applicantMessage}</p>
-          <LinkButton
-            variant="outline"
-            href={`/pets/${data.application.animalId}`}
-          >
-            Ver animal
-          </LinkButton>
+            ) : null}
+            {isApplicant ? null : (
+              <SummaryRow
+                onClick={() => setOpenSheet("adopter")}
+                media={
+                  <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-neutral-600">
+                    <UserRound className="size-6" aria-hidden="true" />
+                  </span>
+                }
+                title={
+                  <span className="flex flex-wrap items-center gap-2">
+                    {data.application.adopterName}
+                    <VerifiedBadge
+                      status={data.application.adopterVerificationStatus}
+                    />
+                  </span>
+                }
+                description="Ver perfil do adotante"
+              />
+            )}
+          </div>
+          {data.application.applicantMessage ? (
+            <section className="flex flex-col gap-1.5">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <MessageSquareQuote
+                  className="size-5 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Apresentação
+              </h2>
+              <p className="leading-relaxed whitespace-pre-line">
+                {data.application.applicantMessage}
+              </p>
+            </section>
+          ) : null}
           {data.conversations.map((conversation) => (
             <LinkButton
               key={conversation.id}
               variant="outline"
-              href={`/${isApplicant ? "adopter" : "ngo"}/conversations/${conversation.id}`}
+              href={`/${isApplicant ? "adopter" : "ngo"}/conversations/${conversation.id}?from=${encodeURIComponent(`/${isApplicant ? "adopter" : "ngo"}/adoptions/${id}`)}`}
             >
+              <MessageCircle className={iconSize.md} aria-hidden="true" />
               {conversation.status === "closed"
                 ? "Ver conversa encerrada"
-                : "Abrir conversa com a ONG"}
+                : isApplicant
+                  ? "Abrir conversa com a ONG"
+                  : "Abrir conversa com o adotante"}
             </LinkButton>
           ))}
           {data.application.decisionReason ? (
-            <p>Resposta da organização: {data.application.decisionReason}</p>
-          ) : null}
-          {answers ? (
-            <section className="flex flex-col gap-2">
-              <h2 className="font-bold">Respostas da triagem</h2>
-              <p>Moradia: {answers.housing}</p>
-              <p>Família: {answers.household}</p>
-              <p>Experiência: {answers.experience}</p>
-              <p>Cuidados: {answers.care_plan}</p>
+            <section className="flex flex-col gap-1.5 rounded-2xl bg-secondary p-4">
+              <h2 className="flex items-center gap-2 text-sm font-bold">
+                <Building2
+                  className="size-4 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Resposta da organização
+              </h2>
+              <p className="text-sm leading-relaxed whitespace-pre-line">
+                {data.application.decisionReason}
+              </p>
             </section>
-          ) : data.screening ? (
+          ) : null}
+          {data.screening && !answers ? (
             <p role="alert">Não foi possível ler as respostas anteriores.</p>
+          ) : isApplicant && answers ? (
+            <section className="flex flex-col gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <ClipboardList
+                  className="size-5 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Suas respostas da triagem
+              </h2>
+              <p className="text-sm">Moradia: {answers.housing}</p>
+              <p className="text-sm">Família: {answers.household}</p>
+              <p className="text-sm">Experiência: {answers.experience}</p>
+              <p className="text-sm">Cuidados: {answers.care_plan}</p>
+            </section>
+          ) : null}
+          {openSheet === "animal" && data.application.animalId ? (
+            <AnimalSummarySheet
+              animalId={data.application.animalId}
+              animalName={data.application.animalName}
+              onClose={() => setOpenSheet(null)}
+            />
+          ) : null}
+          {openSheet === "adopter" && !isApplicant ? (
+            <AdopterProfileSheet
+              name={data.application.adopterName}
+              email={data.application.adopterEmail}
+              verificationStatus={data.application.adopterVerificationStatus}
+              introduction={data.application.applicantMessage}
+              answers={answers}
+              onClose={() => setOpenSheet(null)}
+            />
           ) : null}
           {isApplicant &&
           ["submitted", "screening", "more_information_requested"].includes(
@@ -231,34 +430,39 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
           ["submitted", "screening", "more_information_requested"].includes(
             data.application.status,
           ) ? (
-            <section className="flex flex-col gap-3">
+            <section className="flex flex-col gap-3 border-t border-border-light pt-4">
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <Gavel
+                  className="size-5 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Decisão
+              </h2>
               <Textarea
                 id="application-decision"
                 label="Resposta para o adotante"
+                hint="Explique a decisão; o adotante lê esta resposta."
                 required
                 minLength={5}
                 maxLength={2000}
                 value={reason}
                 onChange={(event) => setReason(event.target.value)}
               />
-              <div className="flex flex-wrap gap-2">
-                {[
-                  { value: "approved", label: "Aprovar" },
-                  { value: "needs_information", label: "Pedir informações" },
-                  { value: "rejected", label: "Recusar" },
-                ].map((option) => (
+              <div className="flex flex-col gap-2">
+                {DECISIONS.map((option) => (
                   <Button
                     key={option.value}
-                    variant="outline"
+                    variant={option.variant}
+                    size="lg"
+                    icon={option.icon}
+                    className="w-full"
+                    loading={
+                      decision.isPending &&
+                      decision.variables.decision === option.value
+                    }
                     disabled={decision.isPending || reason.trim().length < 5}
                     onClick={() =>
-                      decision.mutate({
-                        id,
-                        decision: z
-                          .enum(["approved", "rejected", "needs_information"])
-                          .parse(option.value),
-                        reason,
-                      })
+                      decision.mutate({ id, decision: option.value, reason })
                     }
                   >
                     {option.label}
@@ -285,7 +489,10 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                   withdrawal.mutate({ id, reason: withdrawalReason.trim() });
               }}
             >
-              <h2 className="text-lg font-bold">Desistir da adoção</h2>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <LogOut className="size-5 text-red-700" aria-hidden="true" />
+                Desistir da adoção
+              </h2>
               <p>
                 Ao desistir, seu pedido será retirado e a conversa será
                 encerrada.
@@ -306,6 +513,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               <Button
                 type="submit"
                 variant="danger"
+                icon={LogOut}
                 loading={withdrawal.isPending}
                 disabled={withdrawalReason.trim().length < 5}
               >
@@ -315,7 +523,13 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
           ) : null}
           {["approved", "completed"].includes(data.application.status) ? (
             <section className="flex flex-col gap-2 border-t border-border-light pt-4">
-              <h2 className="text-lg font-bold">Termo de adoção</h2>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <FileSignature
+                  className="size-5 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Termo de adoção
+              </h2>
               <p className="text-sm text-neutral-600">
                 O adotante e o representante da ONG assinam o termo com um
                 código enviado por e-mail.
@@ -324,6 +538,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                 variant="outline"
                 href={`/adoptions/${encodeURIComponent(id)}/agreement`}
               >
+                <FileSignature className={iconSize.md} aria-hidden="true" />
                 {canManage
                   ? "Preparar ou ver o termo"
                   : "Ver e assinar o termo"}
@@ -342,6 +557,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               variant="outline"
               href={`/adopter/surrenders/new?application=${encodeURIComponent(id)}`}
             >
+              <Undo2 className={iconSize.md} aria-hidden="true" />
               Devolver este animal à ONG
             </LinkButton>
           ) : null}
@@ -360,17 +576,40 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               }
             />
           ) : null}
-          <section>
-            <h2 className="font-bold">Histórico</h2>
-            <ul>
-              {data.history.map((event) => (
-                <li key={event.id}>
-                  {formatDate(event.createdAt)} ·{" "}
-                  {APPLICATION_STATUS_LABELS[event.toStatus] ?? "Atualização"}
-                  {event.reason ? ` · ${event.reason}` : ""}
-                </li>
-              ))}
-            </ul>
+          <section className="flex flex-col gap-3 border-t border-border-light pt-4">
+            <h2 className="flex items-center gap-2 text-lg font-bold">
+              <History
+                className="size-5 text-accent-tertiary"
+                aria-hidden="true"
+              />
+              Histórico
+            </h2>
+            {data.history.length ? (
+              <ol className="flex flex-col gap-3 border-l-2 border-secondary pl-4">
+                {data.history.map((event) => (
+                  <li key={event.id} className="relative flex flex-col gap-0.5">
+                    <span
+                      aria-hidden="true"
+                      className="absolute top-1.5 -left-[1.3rem] size-2.5 rounded-full bg-accent-tertiary"
+                    />
+                    <span className="text-sm font-semibold">
+                      {APPLICATION_STATUS_LABELS[event.toStatus] ??
+                        "Atualização"}
+                    </span>
+                    <span className="text-xs text-neutral-600">
+                      {formatDate(event.createdAt)}
+                    </span>
+                    {event.reason ? (
+                      <span className="text-sm whitespace-pre-line">
+                        {event.reason}
+                      </span>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p className="text-sm text-neutral-600">Nenhum evento ainda.</p>
+            )}
           </section>
         </>
       ) : null}
