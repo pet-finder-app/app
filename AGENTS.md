@@ -32,6 +32,9 @@ workflows. Do not implement missing backend features in Next.js.
   when state, effects, event handlers, or browser APIs require it.
 - Server Components use `lib/backend/server.ts`; browser requests use React Query
   through `lib/api`. Keep requests and pending state in query/mutation hooks.
+- Shareable UI state (filters, tabs) lives in the URL through `nuqs`; the
+  adapter is mounted in the root layout. Keep parsers in a `search-params.ts`
+  beside the owning page so server pages can load and serialize the same keys.
 - `API_BASE_URL` is server-only and required. Copy `.env.example` for local setup.
   Never expose backend credentials or JWTs through public environment variables.
 - Access and rotating refresh tokens stay in HttpOnly cookies. The Next proxy

@@ -9,7 +9,14 @@ import { Button, FormError, Textarea } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
 import { verificationReviewOptions } from "@/lib/api/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import {
+  ClipboardList,
+  FileText,
+  MessageSquareText,
+  StickyNote,
+} from "lucide-react";
 import { useState } from "react";
+import { isEmptySnapshot, ProfileSnapshot } from "./profile-snapshot";
 
 type Decision = "under_review" | "approved" | "rejected";
 type VerificationReviewProps = { id: string };
@@ -55,24 +62,55 @@ export function VerificationReview({ id }: VerificationReviewProps) {
             · enviada em {formatDate(item.verification.createdAt)}
           </p>
           {item.verification.evidence.notes ? (
-            <p>Observações: {item.verification.evidence.notes}</p>
+            <p className="flex items-start gap-2">
+              <StickyNote
+                aria-hidden
+                className="mt-0.5 size-5 shrink-0 text-accent-tertiary"
+              />
+              <span>Observações: {item.verification.evidence.notes}</span>
+            </p>
           ) : null}
-          <h2 className="text-lg font-bold">Documentos</h2>
-          <ul>
-            {item.verification.evidence.documents.map((url, index) => (
-              <li key={url}>
-                <a href={documentHref(url)} className="underline">
-                  Documento {index + 1}
-                </a>
-              </li>
-            ))}
-          </ul>
-          <h2 className="text-lg font-bold">Dados no momento do envio</h2>
-          <pre className="overflow-x-auto rounded-xl bg-secondary p-3 text-xs whitespace-pre-wrap">
-            {JSON.stringify(item.profile, null, 2)}
-          </pre>
+          {item.verification.evidence.documents.length > 0 ? (
+            <>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <FileText aria-hidden className="size-5 text-accent-tertiary" />
+                Documentos
+              </h2>
+              <ul className="flex flex-col gap-1">
+                {item.verification.evidence.documents.map((url, index) => (
+                  <li key={url}>
+                    <a
+                      href={documentHref(url)}
+                      className="inline-flex items-center gap-2 underline"
+                    >
+                      <FileText aria-hidden className="size-4 shrink-0" />
+                      Documento {index + 1}
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : null}
+          {isEmptySnapshot(item.profile) ? null : (
+            <>
+              <h2 className="flex items-center gap-2 text-lg font-bold">
+                <ClipboardList
+                  aria-hidden
+                  className="size-5 text-accent-tertiary"
+                />
+                Dados no momento do envio
+              </h2>
+              <ProfileSnapshot profile={item.profile} />
+            </>
+          )}
           {item.verification.reason ? (
-            <p>Último parecer: {item.verification.reason}</p>
+            <p className="flex items-start gap-2">
+              <MessageSquareText
+                aria-hidden
+                className="mt-0.5 size-5 shrink-0 text-accent-tertiary"
+              />
+              <span>Último parecer: {item.verification.reason}</span>
+            </p>
           ) : null}
           {isOpen ? (
             <div className="flex flex-col gap-3">

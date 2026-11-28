@@ -2,6 +2,7 @@ import { QueryProvider } from "@/components/api/query-provider";
 import { SessionGuard } from "@/components/auth/session-guard";
 import type { Metadata } from "next";
 import { Montserrat, Nunito_Sans } from "next/font/google";
+import { NuqsAdapter } from "nuqs/adapters/next/app";
 import "./globals.css";
 
 const nunitoSans = Nunito_Sans({
@@ -33,9 +34,11 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${nunitoSans.variable} ${montserrat.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <QueryProvider>
-          <SessionGuard>{children}</SessionGuard>
-        </QueryProvider>
+        <NuqsAdapter>
+          <QueryProvider>
+            <SessionGuard>{children}</SessionGuard>
+          </QueryProvider>
+        </NuqsAdapter>
       </body>
     </html>
   );

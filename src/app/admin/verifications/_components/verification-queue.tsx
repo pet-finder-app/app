@@ -4,13 +4,20 @@ import {
   SUBMISSION_STATUS_LABELS,
 } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Select } from "@/components/ui";
+import { BottomSheet, Button } from "@/components/ui";
+import { mutationKeys } from "@/lib/api/keys";
 import { verificationQueueOptions } from "@/lib/api/queries";
-import { useQuery } from "@tanstack/react-query";
+import { useIsMutating, useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useState } from "react";
+import { useQueryStates } from "nuqs";
+import {
+  serializeVerificationQueueParams,
+  verificationQueueParams,
+  type VerificationFilterStatus,
+} from "./search-params";
+import { VerificationReview } from "./verification-review";
 
-const FILTERS = [
+const FILTERS: { value: VerificationFilterStatus; label: string }[] = [
   { value: "submitted", label: "Aguardando análise" },
   { value: "under_review", label: "Em análise" },
   { value: "approved", label: "Aprovadas" },
@@ -18,26 +25,54 @@ const FILTERS = [
 ];
 
 export function VerificationQueue() {
-  const [status, setStatus] = useState("submitted");
-  const query = useQuery(verificationQueueOptions(status));
+  const [{ status, review }, setParams] = useQueryStates(
+    verificationQueueParams,
+  );
+  const isReviewing =
+    useIsMutating({ mutationKey: mutationKeys.verification("review") }) > 0;
+  const query = useQuery(verificationQueueOptions(status ?? ""));
   return (
     <>
-      <Select
-        id="verification-filter"
-        label="Situação"
-        value={status}
-        options={FILTERS}
-        onChange={(event) => setStatus(event.target.value)}
-      />
+      <div
+        role="group"
+        aria-label="Situação"
+        className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4"
+      >
+        {FILTERS.map((filter) => (
+          <Button
+            key={filter.value}
+            variant="filter"
+            size="sm"
+            aria-pressed={status === filter.value}
+            data-selected={status === filter.value}
+            onClick={() =>
+              void setParams({
+                status: status === filter.value ? null : filter.value,
+              })
+            }
+            className="shrink-0 data-[selected=true]:font-bold"
+          >
+            {filter.label}
+          </Button>
+        ))}
+      </div>
       <QueryStatus query={query} />
       {query.data && query.data.items.length === 0 ? (
-        <p>Nenhuma verificação nesta situação.</p>
+        <p>
+          {status === null
+            ? "Nenhuma verificação enviada."
+            : "Nenhuma verificação nesta situação."}
+        </p>
       ) : null}
       <ul className="flex flex-col gap-2">
         {query.data?.items.map((item) => (
           <li key={item.verification.id}>
             <Link
-              href={`/admin/verifications/${item.verification.id}`}
+              href={serializeVerificationQueueParams("/admin/verifications", {
+                status,
+                review: item.verification.id,
+              })}
+              scroll={false}
               className="flex flex-col rounded-xl border border-border-light p-3"
             >
               <span className="font-bold">
@@ -52,6 +87,15 @@ export function VerificationQueue() {
           </li>
         ))}
       </ul>
+      {review ? (
+        <BottomSheet
+          title="Analisar verificação"
+          isBusy={isReviewing}
+          onClose={() => void setParams({ review: null })}
+        >
+          <VerificationReview id={review} />
+        </BottomSheet>
+      ) : null}
     </>
   );
 }

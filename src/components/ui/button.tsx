@@ -1,4 +1,3 @@
-import { PetfinderMark } from "@/components/brand/petfinder-mark";
 import { Loader2 } from "lucide-react";
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
@@ -99,9 +98,6 @@ export function Button({
       className={buttonClasses({ variant, size, className })}
       {...props}
     >
-      {loading ? (
-        <PetfinderMark className="magnifier-loading size-5 shrink-0" />
-      ) : null}
       {loading ? (
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
       ) : null}

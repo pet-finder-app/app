@@ -1,19 +1,23 @@
-import { BackendShell } from "@/components/backend/backend-shell";
 import { getCurrentUser, isPlatformAdmin } from "@/lib/backend/server";
-import { notFound } from "next/navigation";
-import { VerificationReview } from "../_components/verification-review";
+import { notFound, redirect } from "next/navigation";
+import {
+  loadVerificationQueueParams,
+  serializeVerificationQueueParams,
+} from "../_components/search-params";
 
+/** Older links open the review sheet over the queue. */
 export default async function Page({
   params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+  searchParams,
+}: PageProps<"/admin/verifications/[id]">) {
   const user = await getCurrentUser();
   if (!isPlatformAdmin(user)) notFound();
   const { id } = await params;
-  return (
-    <BackendShell title="Analisar verificação" hasNavigation={false}>
-      <VerificationReview id={id} />
-    </BackendShell>
+  const queueParams = await loadVerificationQueueParams(searchParams);
+  redirect(
+    serializeVerificationQueueParams("/admin/verifications", {
+      ...queueParams,
+      review: id,
+    }),
   );
 }

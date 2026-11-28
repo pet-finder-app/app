@@ -25,7 +25,7 @@ export const ORGANIZATION_TYPE_LABELS: Record<OrganizationType, string> = {
   rescue_group: "Grupo de resgate",
   independent: "Protetor independente",
 };
-const isOrganizationType = (value: string): value is OrganizationType =>
+export const isOrganizationType = (value: string): value is OrganizationType =>
   ORGANIZATION_TYPES.some((type) => type === value);
 
 /** Limits mirrored from Go's profile contracts (profile_contracts.go). */
