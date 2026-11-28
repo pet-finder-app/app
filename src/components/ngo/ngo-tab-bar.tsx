@@ -67,11 +67,14 @@ const TABS: NgoTab[] = [
 /** Fixed NGO navigation for dashboard, applications, creation, messages, and profile. */
 export function NgoTabBar() {
   const pathname = usePathname();
-  const unread = useUnreadCounts();
   const createSheet = useRef<BottomSheetHandle>(null);
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createPressFeedback = usePressFeedback();
   const session = useQuery(sessionOptions);
+  const unread = useUnreadCounts({
+    kind: "organization",
+    organizationId: session.data?.organization?.id ?? null,
+  });
   // Go refuses publication until verification; the button explains why instead.
   const canCreate =
     session.data?.organization?.verificationStatus === "verified";
