@@ -8,7 +8,17 @@ import {
   type NavigationTab,
 } from "@/components/navigation/navigation-tab-link";
 import { usePressFeedback } from "@/components/navigation/use-press-feedback";
-import { ActionBar, Button, cn, iconSize, LinkButton } from "@/components/ui";
+import {
+  ActionBar,
+  BottomSheet,
+  Button,
+  cn,
+  iconSize,
+  LinkButton,
+  type BottomSheetHandle,
+} from "@/components/ui";
+import { sessionOptions } from "@/lib/api/queries";
+import { useQuery } from "@tanstack/react-query";
 import {
   Heart,
   House,
@@ -16,10 +26,11 @@ import {
   Newspaper,
   PawPrint,
   Plus,
+  ShieldAlert,
   type LucideIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
-import { useRef } from "react";
+import { useRef, useState } from "react";
 
 type NgoTab =
   | NavigationTab
@@ -53,51 +64,31 @@ const TABS: NgoTab[] = [
   },
 ];
 
-/** Position icons along a parabolic arc with the center icon highest. */
-const dip = (index: number) =>
-  Math.round(1.2 * (index - (TABS.length - 1) / 2) ** 2);
-
 /** Fixed NGO navigation for dashboard, applications, creation, messages, and profile. */
 export function NgoTabBar() {
   const pathname = usePathname();
   const unread = useUnreadCounts();
-  const createDialog = useRef<HTMLDialogElement>(null);
+  const createSheet = useRef<BottomSheetHandle>(null);
+  const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createPressFeedback = usePressFeedback();
+  const session = useQuery(sessionOptions);
+  // Go refuses publication until verification; the button explains why instead.
+  const canCreate =
+    session.data?.organization?.verificationStatus === "verified";
 
   const badgeCount: Record<string, number> = {
     "/ngo/messages": unread.messages,
   };
 
   return (
-    <ActionBar className="border-0! bg-transparent! pt-3 pb-[calc(0.25rem+env(safe-area-inset-bottom))]! shadow-none!">
-      {/* The bar background follows the arc of the navigation icons. */}
-      <svg
-        aria-hidden="true"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="none"
-        className="pointer-events-none absolute inset-0 -z-10 size-full"
-      >
-        <path
-          d="M0 100 L0 14 Q50 -14 100 14 L100 100 Z"
-          className="fill-white"
-        />
-        <path
-          d="M0 14 Q50 -14 100 14"
-          className="fill-none stroke-border-light"
-          strokeWidth="1"
-          vectorEffect="non-scaling-stroke"
-        />
-      </svg>
-      <nav aria-label="Navegação principal" className="flex items-start pb-1">
-        {TABS.map((tab, index) => {
-          const style = { transform: `translateY(${dip(index)}px)` };
-
+    <ActionBar className="border-border-light! pt-1! pb-[calc(0.25rem+env(safe-area-inset-bottom))]! shadow-none!">
+      <nav aria-label="Navegação principal" className="flex items-center">
+        {TABS.map((tab) => {
           if (tab.type === "action") {
             const Icon = tab.icon;
             return (
               <div
                 key={tab.id}
-                style={style}
                 className="flex flex-1 items-center justify-center"
               >
                 <button
@@ -105,10 +96,14 @@ export function NgoTabBar() {
                   type="button"
                   aria-label={tab.label}
                   aria-haspopup="dialog"
-                  onClick={() => createDialog.current?.showModal()}
+                  aria-disabled={!canCreate}
+                  onClick={() => setIsCreateOpen(true)}
                   className={cn(
                     feedbackStyles.pressTarget,
-                    "flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary-hover focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none",
+                    "flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none",
+                    canCreate
+                      ? "bg-primary text-primary-foreground hover:bg-primary-hover"
+                      : "bg-neutral-200 text-neutral-500",
                   )}
                 >
                   <span className={feedbackStyles.pressContent}>
@@ -129,52 +124,60 @@ export function NgoTabBar() {
               pathname={pathname}
               avatarUrl={null}
               unreadCount={badgeCount[tab.href] ?? 0}
-              style={style}
             />
           );
         })}
       </nav>
 
-      <dialog
-        ref={createDialog}
-        aria-labelledby="create-dialog-title"
-        onClick={(event) => {
-          // Click the backdrop to close.
-          if (event.target === event.currentTarget) event.currentTarget.close();
-        }}
-        className="m-auto w-[calc(100%-2rem)] max-w-sm rounded-3xl bg-white p-5 text-neutral-900 shadow-xl backdrop:bg-neutral-900/50"
-      >
-        <h2 id="create-dialog-title" className="mb-3 text-base font-bold">
-          O que você quer fazer?
-        </h2>
-        <div className="flex flex-col gap-2">
-          <LinkButton
-            href="/ngo/pets/new"
-            size="lg"
-            onClick={() => createDialog.current?.close()}
+      {isCreateOpen ? (
+        canCreate ? (
+          <BottomSheet
+            ref={createSheet}
+            title="O que você quer fazer?"
+            onClose={() => setIsCreateOpen(false)}
           >
-            <PawPrint className={iconSize.md} aria-hidden="true" />
-            Cadastrar pet
-          </LinkButton>
-          <LinkButton
-            href="/ngo/posts/new"
-            size="lg"
-            variant="outline"
-            onClick={() => createDialog.current?.close()}
+            <div className="flex flex-col gap-2">
+              <LinkButton
+                href="/ngo/pets/new"
+                size="lg"
+                onClick={() => createSheet.current?.close()}
+              >
+                <PawPrint className={iconSize.md} aria-hidden="true" />
+                Cadastrar pet
+              </LinkButton>
+              <LinkButton
+                href="/ngo/posts/new"
+                size="lg"
+                variant="outline"
+                onClick={() => createSheet.current?.close()}
+              >
+                <Newspaper className={iconSize.md} aria-hidden="true" />
+                Nova publicação
+              </LinkButton>
+            </div>
+          </BottomSheet>
+        ) : (
+          <BottomSheet
+            ref={createSheet}
+            title="ONG ainda não verificada"
+            align="center"
+            onClose={() => setIsCreateOpen(false)}
           >
-            <Newspaper className={iconSize.md} aria-hidden="true" />
-            Nova publicação
-          </LinkButton>
-          <Button
-            variant="pill"
-            size="md"
-            className="self-center"
-            onClick={() => createDialog.current?.close()}
-          >
-            Cancelar
-          </Button>
-        </div>
-      </dialog>
+            <div className="flex flex-col items-center gap-3 text-center">
+              <span className="grid size-12 place-items-center rounded-full bg-amber-100 text-amber-800">
+                <ShieldAlert className={iconSize.lg} aria-hidden="true" />
+              </span>
+              <p className="text-sm text-neutral-600">
+                Enquanto a ONG não estiver verificada, ela não pode publicar
+                animais nem aprovar adoções.
+              </p>
+              <Button size="lg" onClick={() => createSheet.current?.close()}>
+                Entendi
+              </Button>
+            </div>
+          </BottomSheet>
+        )
+      ) : null}
     </ActionBar>
   );
 }
