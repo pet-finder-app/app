@@ -272,6 +272,14 @@ export const apiMutations = {
           jsonBody({ organizationId }),
         ),
     }),
+  /** Leave NGO context and act as the person again. */
+  switchToPersonal: () =>
+    mutationOptions({
+      mutationKey: mutationKeys.organization("personal"),
+      meta: { resetsSession: true },
+      mutationFn: () =>
+        requestData("/api/session/personal", okSchema, jsonBody({})),
+    }),
   inviteMember: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("invite"),

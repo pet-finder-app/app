@@ -54,6 +54,11 @@ export function setOrganizationCookie(
   });
 }
 
+/** Leave NGO context; the person keeps their session. */
+export function clearOrganizationCookie(response: NextResponse): void {
+  response.cookies.delete(ORGANIZATION_COOKIE);
+}
+
 export function isSameOrigin(request: Request): boolean {
   const origin = request.headers.get("Origin");
   // Next may normalize request.url to its bind hostname. The browser-facing

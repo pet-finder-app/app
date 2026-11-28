@@ -5,6 +5,7 @@ import {
   userResponseSchema,
 } from "@/lib/backend/contracts";
 import {
+  clearOrganizationCookie,
   clearSessionCookies,
   isSameOrigin,
   selectedOrganization,
@@ -43,6 +44,7 @@ const contextSchema = z.enum([
   "logout",
   "refresh",
   "organization",
+  "personal",
   "me",
 ]);
 
@@ -159,6 +161,12 @@ async function handle(
     }
     const accessToken = request.cookies.get(ACCESS_COOKIE)?.value;
     const refreshToken = request.cookies.get(REFRESH_COOKIE)?.value;
+    // Switching to the personal context only drops the NGO preference.
+    if (action === "personal") {
+      const response = NextResponse.json({ ok: true });
+      clearOrganizationCookie(response);
+      return response;
+    }
     if (action === "logout") {
       if (refreshToken) {
         const session = await authenticatedBackendRequest(

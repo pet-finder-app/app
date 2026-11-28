@@ -271,6 +271,26 @@ test("cross-origin session changes are rejected before backend requests", async 
   assert.equal(response.status, 403);
 });
 
+test("switching to the personal context clears only the NGO selection", async (t) => {
+  setup(t);
+  t.mock.method(globalThis, "fetch", () =>
+    assert.fail("personal switch should not call the backend"),
+  );
+  const response = await sessionPost(
+    new NextRequest("http://app.test/api/session/personal", {
+      method: "POST",
+      headers: {
+        cookie:
+          "petfinder_access=access; petfinder_refresh=refresh; petfinder_organization=user:org",
+      },
+    }),
+    { params: Promise.resolve({ action: "personal" }) },
+  );
+  assert.equal(response.status, 200);
+  assert.equal(response.cookies.get("petfinder_organization").value, "");
+  assert.equal(response.cookies.get("petfinder_access"), undefined);
+});
+
 test("same-origin checks honor the browser host when Next normalizes its bind hostname", async () => {
   const { isSameOrigin } =
     await import("../src/lib/backend/session-cookies.ts");

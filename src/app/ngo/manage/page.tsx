@@ -1,6 +1,7 @@
 import { BackendShell } from "@/components/backend/backend-shell";
 import { OrganizationSelection } from "@/components/backend/organization-selection";
 import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
+import { SwitchToPersonalButton } from "@/components/ngo/switch-to-personal-button";
 import { MenuLink, MenuList } from "@/components/ui";
 import {
   getCurrentMembership,
@@ -9,7 +10,6 @@ import {
 } from "@/lib/backend/server";
 import {
   ArrowLeftRight,
-  Building2,
   ClipboardList,
   FileSignature,
   HandCoins,
@@ -18,7 +18,6 @@ import {
   PawPrint,
   Settings,
   ShieldCheck,
-  UserRound,
   Users,
 } from "lucide-react";
 
@@ -87,12 +86,7 @@ export default async function Page() {
             </MenuLink>
           </MenuList>
           <MenuList title="Conta">
-            <MenuLink href="/ngo/organizations" icon={Building2}>
-              Trocar de organização
-            </MenuLink>
-            <MenuLink href="/me" icon={UserRound}>
-              Meu perfil
-            </MenuLink>
+            <SwitchToPersonalButton />
           </MenuList>
         </>
       ) : (
