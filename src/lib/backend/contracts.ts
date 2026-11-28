@@ -427,6 +427,7 @@ export type ApplicationDecisionRequest = z.output<
 
 export const getAdoptionApplicationByIDRowSchema = z
   .object({
+    adopter_avatar_url: z.string(),
     adopter_email: z.string(),
     adopter_id: z.string().nullable(),
     adopter_name: z.string(),
@@ -448,6 +449,7 @@ export const getAdoptionApplicationByIDRowSchema = z
     withdrawn_at: z.string().nullable(),
   })
   .transform((value) => ({
+    adopterAvatarUrl: value["adopter_avatar_url"],
     adopterEmail: value["adopter_email"],
     adopterId: value["adopter_id"],
     adopterName: value["adopter_name"],
@@ -987,6 +989,7 @@ export const listAdopterApplicationsRowSchema = z
     adopter_id: z.string().nullable(),
     animal_id: z.string().nullable(),
     animal_name: z.string(),
+    animal_photo_url: z.string(),
     applicant_message: z.string(),
     completed_at: z.string().nullable(),
     created_at: z.string().nullable(),
@@ -1004,6 +1007,7 @@ export const listAdopterApplicationsRowSchema = z
     adopterId: value["adopter_id"],
     animalId: value["animal_id"],
     animalName: value["animal_name"],
+    animalPhotoUrl: value["animal_photo_url"],
     applicantMessage: value["applicant_message"],
     completedAt: value["completed_at"],
     createdAt: value["created_at"],
@@ -1184,11 +1188,13 @@ export type CollectionResponseListOpenReportsRow = z.output<
 
 export const listOrganizationApplicationsRowSchema = z
   .object({
+    adopter_avatar_url: z.string(),
     adopter_id: z.string().nullable(),
     adopter_name: z.string(),
     adopter_verification_status: z.string(),
     animal_id: z.string().nullable(),
     animal_name: z.string(),
+    animal_photo_url: z.string(),
     applicant_message: z.string(),
     completed_at: z.string().nullable(),
     created_at: z.string().nullable(),
@@ -1202,11 +1208,13 @@ export const listOrganizationApplicationsRowSchema = z
     withdrawn_at: z.string().nullable(),
   })
   .transform((value) => ({
+    adopterAvatarUrl: value["adopter_avatar_url"],
     adopterId: value["adopter_id"],
     adopterName: value["adopter_name"],
     adopterVerificationStatus: value["adopter_verification_status"],
     animalId: value["animal_id"],
     animalName: value["animal_name"],
+    animalPhotoUrl: value["animal_photo_url"],
     applicantMessage: value["applicant_message"],
     completedAt: value["completed_at"],
     createdAt: value["created_at"],
@@ -1243,6 +1251,7 @@ export const listOrganizationConversationsRowSchema = z
     application_id: z.string().nullable(),
     closed_at: z.string().nullable(),
     closed_by: z.string().nullable(),
+    counterparty_avatar_url: z.string(),
     counterparty_name: z.string(),
     counterparty_user_id: z.string().nullable(),
     created_at: z.string().nullable(),
@@ -1260,6 +1269,7 @@ export const listOrganizationConversationsRowSchema = z
     applicationId: value["application_id"],
     closedAt: value["closed_at"],
     closedBy: value["closed_by"],
+    counterpartyAvatarUrl: value["counterparty_avatar_url"],
     counterpartyName: value["counterparty_name"],
     counterpartyUserId: value["counterparty_user_id"],
     createdAt: value["created_at"],
@@ -2794,6 +2804,7 @@ export const verificationDecisionSchema = z.object({
   reason: z.string(),
 });
 export type VerificationDecision = z.output<typeof verificationDecisionSchema>;
+
 
 export const verificationHistorySchema = z.object({
   items: z

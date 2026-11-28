@@ -220,6 +220,7 @@ test("application details recover accessible conversation references after reloa
         animal_size: animal.size,
         adopter_name: "Pessoa",
         adopter_verification_status: "verified",
+        adopter_avatar_url: "",
         adopter_email: "person@example.test",
         organization_name: organization.name,
       },

@@ -51,3 +51,9 @@ export function documentHref(url: string): string {
 }
 /** Same as documentHref: any Go media URL, public or private, via the proxy. */
 export const mediaHref = documentHref;
+/** An image Go serves through the proxy (avatars, animal photos); other hosts are not configured for images. */
+export function servedImageHref(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const href = mediaHref(url);
+  return href.startsWith("/") ? href : null;
+}

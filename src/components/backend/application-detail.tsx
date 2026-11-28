@@ -1,13 +1,11 @@
 "use client";
 import {
-  Badge,
   Button,
   Checkbox,
   FormError,
   LinkButton,
   Textarea,
   iconSize,
-  type BadgeTone,
   type ButtonVariant,
 } from "@/components/ui";
 import {
@@ -26,7 +24,6 @@ import {
   CalendarDays,
   Check,
   ChevronRight,
-  CircleHelp,
   ClipboardList,
   FileSignature,
   Gavel,
@@ -35,37 +32,26 @@ import {
   MessageCircle,
   MessageCircleQuestion,
   MessageSquareQuote,
-  PartyPopper,
   PawPrint,
   Send,
   Undo2,
-  UserRound,
   X,
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
 import { useState, type FormEvent, type ReactNode } from "react";
-import { z } from "zod";
-import { AdopterProfileSheet } from "./adopter-profile-sheet";
+import {
+  AdopterProfileSheet,
+  decodeScreeningAnswers,
+} from "./adopter-profile-sheet";
 import { AnimalSummarySheet } from "./animal-summary-sheet";
+import { ApplicationStatusBadge } from "./application-status-badge";
 import { AppointmentPanel } from "./appointment-panel";
 import { APPLICATION_STATUS_LABELS, formatDate, mediaHref } from "./labels";
+import { PersonAvatar } from "./person-avatar";
 import { QueryStatus } from "./query-status";
 import { VerifiedBadge } from "./verified-badge";
 
-const answersSchema = z.object({
-  housing: z.string(),
-  household: z.string(),
-  experience: z.string(),
-  care_plan: z.string(),
-  has_other_animals: z.boolean().optional(),
-  accepts_follow_up: z.boolean().optional(),
-});
-/** Go returns screening answers as a JSON object (JSONB), validated here. */
-function decodeAnswers(value: unknown) {
-  const result = answersSchema.safeParse(value);
-  return result.success ? result.data : null;
-}
 function ScreeningForm({ id }: { id: string }) {
   const mutation = useMutation(apiMutations.screening());
   const [draft, setDraft] = useState<ScreeningInput>({
@@ -170,29 +156,7 @@ const DECISIONS: {
   { value: "rejected", label: "Recusar", icon: X, variant: "danger" },
 ];
 
-const STATUS_BADGES: Record<string, { tone: BadgeTone; icon: LucideIcon }> = {
-  submitted: { tone: "info", icon: Send },
-  screening: { tone: "info", icon: ClipboardList },
-  more_information_requested: { tone: "warning", icon: MessageCircleQuestion },
-  approved: { tone: "success", icon: Check },
-  rejected: { tone: "danger", icon: X },
-  withdrawn: { tone: "outline", icon: LogOut },
-  completed: { tone: "success", icon: PartyPopper },
-  cancelled: { tone: "danger", icon: Ban },
-};
-
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
-
-function ApplicationStatusBadge({ status }: { status: string }) {
-  const badge = STATUS_BADGES[status] ?? { tone: "outline", icon: CircleHelp };
-  const Icon = badge.icon;
-  return (
-    <Badge tone={badge.tone}>
-      <Icon className={iconSize.sm} aria-hidden="true" />
-      {APPLICATION_STATUS_LABELS[status] ?? "Situação não informada"}
-    </Badge>
-  );
-}
 
 type SummaryRowProps = {
   onClick: () => void;
@@ -298,7 +262,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
     !isApplicant &&
     canManageOrganization(access, data?.application.organizationId);
   const answers = data?.screening
-    ? decodeAnswers(data.screening.answers)
+    ? decodeScreeningAnswers(data.screening.answers)
     : null;
   return (
     <>
@@ -328,9 +292,10 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               <SummaryRow
                 onClick={() => setOpenSheet("adopter")}
                 media={
-                  <span className="flex size-12 items-center justify-center rounded-full bg-secondary text-neutral-600">
-                    <UserRound className="size-6" aria-hidden="true" />
-                  </span>
+                  <PersonAvatar
+                    url={data.application.adopterAvatarUrl}
+                    className="size-12"
+                  />
                 }
                 title={
                   <span className="flex flex-wrap items-center gap-2">
@@ -415,6 +380,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               name={data.application.adopterName}
               email={data.application.adopterEmail}
               verificationStatus={data.application.adopterVerificationStatus}
+              avatarUrl={data.application.adopterAvatarUrl}
               introduction={data.application.applicantMessage}
               answers={answers}
               onClose={() => setOpenSheet(null)}

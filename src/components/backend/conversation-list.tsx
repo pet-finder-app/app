@@ -10,11 +10,12 @@ import {
   organizationOptions,
 } from "@/lib/api/queries";
 import { useQuery } from "@tanstack/react-query";
-import { MessagesSquare, PawPrint, UserRound } from "lucide-react";
+import { MessagesSquare, PawPrint } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
 import { mediaHref } from "./labels";
+import { PersonAvatar } from "./person-avatar";
 import { QueryStatus } from "./query-status";
 
 const timeFormat = new Intl.DateTimeFormat("pt-BR", {
@@ -42,6 +43,8 @@ type ConversationRow = {
   /** Person (NGO view) or organization (adopter view) on the other side. */
   name: string;
   organizationId: string | null;
+  /** NGO view: the person's avatar from Go. */
+  avatarUrl: string | null;
   lastMessageBody: string;
   lastMessageAt: string | null;
 };
@@ -95,6 +98,8 @@ export function ConversationList({ organizationId }: ConversationListProps) {
           ? item.counterpartyName
           : item.organizationName,
       organizationId: "counterpartyName" in item ? null : item.organizationId,
+      avatarUrl:
+        "counterpartyName" in item ? item.counterpartyAvatarUrl || null : null,
       lastMessageBody: item.lastMessageBody,
       lastMessageAt: item.lastMessageAt,
     })) ?? [];
@@ -229,7 +234,10 @@ function ConversationLink({
       href={href}
       className="flex items-center gap-3 py-2.5 pr-4 pl-8 hover:bg-primary-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-tertiary"
     >
-      <CounterpartyAvatar organizationId={conversation.organizationId} />
+      <CounterpartyAvatar
+        organizationId={conversation.organizationId}
+        avatarUrl={conversation.avatarUrl}
+      />
       <div className="min-w-0 flex-1">
         <p className="flex items-baseline justify-between gap-2">
           <span
@@ -270,11 +278,13 @@ function ConversationLink({
   );
 }
 
-/** Organization logo for adopters; Go exposes no personal photos to NGOs. */
+/** Organization logo for adopters; the person's avatar for NGOs. */
 function CounterpartyAvatar({
   organizationId,
+  avatarUrl,
 }: {
   organizationId: string | null;
+  avatarUrl: string | null;
 }) {
   const organization = useQuery({
     ...organizationOptions(organizationId ?? ""),
@@ -283,8 +293,10 @@ function CounterpartyAvatar({
   const logoUrl = organization.data
     ? profileIdentity(organization.data).logoUrl
     : null;
+  if (!organizationId)
+    return <PersonAvatar url={avatarUrl} className="size-10" />;
   return (
-    <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-neutral-600">
+    <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
       {logoUrl ? (
         <Image
           src={logoUrl}
@@ -293,10 +305,8 @@ function CounterpartyAvatar({
           sizes="40px"
           className="object-cover"
         />
-      ) : organizationId ? (
-        <PawIcon className="size-5" />
       ) : (
-        <UserRound className="size-5" aria-hidden="true" />
+        <PawIcon className="size-5" />
       )}
     </span>
   );
