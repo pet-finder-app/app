@@ -2805,10 +2805,39 @@ export const verificationDecisionSchema = z.object({
 });
 export type VerificationDecision = z.output<typeof verificationDecisionSchema>;
 
+export const verificationHistoryItemSchema = z
+  .object({
+    created_at: z.string(),
+    documents: z
+      .array(verificationDocumentSchema)
+      .nullish()
+      .transform((value) => value ?? []),
+    evidence: verificationEvidenceSchema,
+    id: z.string(),
+    reason: z.string().nullable(),
+    reviewed_at: z.string().nullable(),
+    reviewed_by: z.string().nullable(),
+    status: z.string(),
+    submitted_by: z.string(),
+  })
+  .transform((value) => ({
+    createdAt: value["created_at"],
+    documents: value["documents"],
+    evidence: value["evidence"],
+    id: value["id"],
+    reason: value["reason"],
+    reviewedAt: value["reviewed_at"],
+    reviewedBy: value["reviewed_by"],
+    status: value["status"],
+    submittedBy: value["submitted_by"],
+  }));
+export type VerificationHistoryItem = z.output<
+  typeof verificationHistoryItemSchema
+>;
 
 export const verificationHistorySchema = z.object({
   items: z
-    .array(verificationRecordSchema)
+    .array(verificationHistoryItemSchema)
     .nullish()
     .transform((value) => value ?? []),
 });

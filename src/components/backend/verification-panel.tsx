@@ -149,13 +149,15 @@ export function VerificationPanel({
                 {formatDate(record.createdAt)}
               </p>
               {record.reason ? <p>Parecer: {record.reason}</p> : null}
-              {record.evidence.documents.length ? (
+              {record.documents.length ? (
                 <ul className="mt-2 flex flex-col gap-2">
-                  {record.evidence.documents.map((url, index) => (
-                    <li key={url}>
+                  {record.documents.map((document, index) => (
+                    <li key={document.url}>
                       <DocumentPreview
-                        url={url}
+                        url={document.url}
                         label={`Documento ${index + 1}`}
+                        filename={document.filename}
+                        byteSize={document.byteSize}
                       />
                     </li>
                   ))}
