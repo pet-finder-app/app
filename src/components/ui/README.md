@@ -86,7 +86,7 @@ primary-green checkmark when an explicit alternative is needed.
 
 | Component | Purpose |
 | --- | --- |
-| `Button` | Primary, secondary, outline, pill, filter, danger, danger-ghost, dark, photo, and photo-back variants; sm/md/lg sizes and loading states. |
+| `Button` | Primary, secondary, outline, pill, filter, danger, danger-ghost, dark, photo, and photo-back variants; sm/md/lg sizes, an optional leading `icon`, and loading states. |
 | `LinkButton` | The same visual treatment for navigation. |
 | `TextLink` | Inline link with a visible focus indicator. |
 | `Input`, `Select`, `Textarea` | Controls with accessible labels, hints, and errors. Always supply id and label. |
@@ -172,7 +172,10 @@ the feed afterward. Reduced-motion preferences disable sheet animations.
 Pages with `hasActionBar` also show the fixed PETFINDER header and reserve space
 above the content. Use `hasHeader` to override that default when needed.
 `headerAction` places a control at the header's right edge; navigated pages use
-it for the notifications bell, which is not a bottom navigation tab. Page
+it for the notifications bell, which is not a bottom navigation tab.
+`headerLeading` places a control at the left edge; `BackendShell` fills it with
+a "Voltar" link when given `backHref`. NGO pages opened from the dashboard menu
+(other than bottom-tab destinations) link back to `/ngo/dashboard`. Page
 headings belong inside the same content bounds. Forms with fixed actions use
 `ActionBar`, aligned with the page width and device safe area. Bottom navigation
 uses compact padding while keeping 44 px touch targets and bottom safe-area space.

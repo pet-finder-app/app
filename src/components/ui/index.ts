@@ -19,7 +19,11 @@ export { Card, CardDescription, CardTitle } from "./card";
 export { Checkbox, type CheckboxProps } from "./checkbox";
 export { cn } from "./cn";
 export { pressSoft, shadowSoft, type ElevationSize } from "./elevation";
-export { EmptyState, type EmptyStateProps } from "./empty-state";
+export {
+  EmptyState,
+  HIDES_PAGE_TITLE_CLASS,
+  type EmptyStateProps,
+} from "./empty-state";
 export {
   Field,
   fieldControlClass,

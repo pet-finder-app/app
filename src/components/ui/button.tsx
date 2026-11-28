@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Loader2, type LucideIcon } from "lucide-react";
 import Link from "next/link";
 import type { AnchorHTMLAttributes, ButtonHTMLAttributes, Ref } from "react";
 import { cn } from "./cn";
@@ -77,6 +77,8 @@ export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
   /** Disable the control, set aria-busy, and replace its text with loadingLabel. */
   loading?: boolean;
   loadingLabel?: string;
+  /** Leading Lucide icon, replaced by the spinner while loading. */
+  icon?: LucideIcon;
 };
 
 export function Button({
@@ -84,6 +86,7 @@ export function Button({
   size,
   loading = false,
   loadingLabel,
+  icon: Icon,
   className,
   children,
   disabled,
@@ -100,6 +103,8 @@ export function Button({
     >
       {loading ? (
         <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+      ) : Icon ? (
+        <Icon className="size-4" aria-hidden="true" />
       ) : null}
       {loading && loadingLabel ? loadingLabel : children}
     </button>

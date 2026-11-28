@@ -9,6 +9,8 @@ export type PageShellProps = HTMLAttributes<HTMLElement> & {
   hasActionBar?: boolean;
   /** Show the fixed application header; defaults to pages with a bottom bar. */
   hasHeader?: boolean;
+  /** Control at the left edge of the application header. */
+  headerLeading?: ReactNode;
   /** Control at the right edge of the application header. */
   headerAction?: ReactNode;
   /** Edge-to-edge content directly below the header, without gutters or top padding. */
@@ -29,6 +31,7 @@ export function PageShell({
   width = "md",
   hasActionBar = false,
   hasHeader = hasActionBar,
+  headerLeading,
   headerAction,
   isFullBleed = false,
   background = "neutral",
@@ -38,7 +41,9 @@ export function PageShell({
 }: PageShellProps) {
   return (
     <>
-      {hasHeader ? <AppHeader action={headerAction} /> : null}
+      {hasHeader ? (
+        <AppHeader leading={headerLeading} action={headerAction} />
+      ) : null}
       <main
         className={cn(
           "flex min-h-dvh flex-col",
