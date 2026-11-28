@@ -13,7 +13,11 @@ export default async function Page() {
   const organization = await getCurrentOrganization();
   const membership = await getCurrentMembership();
   return (
-    <BackendShell title="Entregas e devoluções" organization>
+    <BackendShell
+      title="Entregas e devoluções"
+      organization
+      backHref="/ngo/dashboard"
+    >
       {!organization ? (
         <OrganizationSelection />
       ) : membership?.canManageApplications || isPlatformAdmin(user) ? (

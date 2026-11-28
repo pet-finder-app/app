@@ -1,56 +1,90 @@
 import { OrganizationAnalyticsPanel } from "@/components/animals/organization-analytics-panel";
 import { BackendShell } from "@/components/backend/backend-shell";
-import { VERIFICATION_LABELS } from "@/components/backend/labels";
 import { OrganizationSelection } from "@/components/backend/organization-selection";
-import { LinkButton } from "@/components/ui";
+import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
+import { MenuLink, MenuList } from "@/components/ui";
 import {
   getCurrentMembership,
   getCurrentOrganization,
   getCurrentUser,
 } from "@/lib/backend/server";
+import {
+  ArrowLeftRight,
+  ClipboardList,
+  FileSignature,
+  HandCoins,
+  MessageCircle,
+  Newspaper,
+  PawPrint,
+  Settings,
+  ShieldCheck,
+  Users,
+} from "lucide-react";
+
 export default async function Page() {
   await getCurrentUser();
   const organization = await getCurrentOrganization();
   const membership = await getCurrentMembership();
   const isVerified = organization?.verificationStatus === "verified";
   return (
-    <BackendShell title={organization?.name ?? "Organizações"} organization>
+    <BackendShell
+      title={organization?.name ?? "Organizações"}
+      titleAddon={
+        organization ? (
+          <OrganizationStatusBadge status={organization.verificationStatus} />
+        ) : null
+      }
+      organization
+    >
       {organization ? (
         <>
-          <p>
-            {VERIFICATION_LABELS[organization.verificationStatus] ??
-              "Situação não informada"}
-          </p>
-          {isVerified ? null : (
-            <p role="note">
-              Enquanto a ONG não estiver verificada, ela não pode publicar
-              animais nem aprovar adoções.
-            </p>
-          )}
           <p>{organization.description}</p>
-          <LinkButton href="/ngo/pets">Animais da ONG</LinkButton>
-          <LinkButton href="/ngo/adoptions">Pedidos de adoção</LinkButton>
-          {membership?.canManageApplications ? (
-            <>
-              <LinkButton href="/ngo/surrenders">
-                Entregas e devoluções
-              </LinkButton>
-              <LinkButton href="/ngo/settings/agreement">
-                Modelos de termo
-              </LinkButton>
-            </>
-          ) : null}
-          <LinkButton href="/ngo/messages">Conversas</LinkButton>
-          <LinkButton href="/ngo/posts">Publicações</LinkButton>
-          {membership?.canManageMembers ? (
-            <LinkButton href="/ngo/settings">
-              {isVerified ? "Editar ONG" : "Editar ONG e enviar verificação"}
-            </LinkButton>
-          ) : null}
-          {membership?.canManageMembers ? (
-            <LinkButton href="/ngo/donations">Doações</LinkButton>
-          ) : null}
-          <LinkButton href="/ngo/team">Equipe</LinkButton>
+          <MenuList title="Adoções">
+            <MenuLink href="/ngo/pets" icon={PawPrint}>
+              Animais da ONG
+            </MenuLink>
+            <MenuLink href="/ngo/adoptions" icon={ClipboardList}>
+              Pedidos de adoção
+            </MenuLink>
+            {membership?.canManageApplications ? (
+              <>
+                <MenuLink href="/ngo/surrenders" icon={ArrowLeftRight}>
+                  Entregas e devoluções
+                </MenuLink>
+                <MenuLink href="/ngo/settings/agreement" icon={FileSignature}>
+                  Modelos de termo
+                </MenuLink>
+              </>
+            ) : null}
+          </MenuList>
+          <MenuList title="Comunicação">
+            <MenuLink href="/ngo/messages" icon={MessageCircle}>
+              Conversas
+            </MenuLink>
+            <MenuLink href="/ngo/posts" icon={Newspaper}>
+              Publicações
+            </MenuLink>
+          </MenuList>
+          <MenuList title="Organização">
+            {membership?.canManageMembers ? (
+              <>
+                <MenuLink
+                  href="/ngo/settings"
+                  icon={isVerified ? Settings : ShieldCheck}
+                >
+                  {isVerified
+                    ? "Editar ONG"
+                    : "Editar ONG e enviar verificação"}
+                </MenuLink>
+                <MenuLink href="/ngo/donations" icon={HandCoins}>
+                  Doações
+                </MenuLink>
+              </>
+            ) : null}
+            <MenuLink href="/ngo/team" icon={Users}>
+              Equipe
+            </MenuLink>
+          </MenuList>
           {membership?.canManageApplications ? (
             <OrganizationAnalyticsPanel organizationId={organization.id} />
           ) : null}

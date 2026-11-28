@@ -92,7 +92,7 @@ export function OrganizationAnalyticsPanel({
   return (
     <section
       aria-labelledby="organization-analytics-title"
-      className="flex flex-col gap-4 border-t border-border-light pt-4"
+      className="flex flex-col gap-4"
     >
       <h2 id="organization-analytics-title" className="text-lg font-bold">
         Resultados da ONG

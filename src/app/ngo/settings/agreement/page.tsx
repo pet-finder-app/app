@@ -16,7 +16,11 @@ export default async function Page() {
   // Go lists and publishes templates for `can_manage_applications` members.
   const canManage = isAdmin || Boolean(membership?.canManageApplications);
   return (
-    <BackendShell title="Modelos de termo" organization>
+    <BackendShell
+      title="Modelos de termo"
+      organization
+      backHref="/ngo/dashboard"
+    >
       {!organization ? (
         <OrganizationSelection />
       ) : canManage ? (
