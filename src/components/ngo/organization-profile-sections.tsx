@@ -6,6 +6,7 @@ import {
   Checkbox,
   FormError,
   Input,
+  MenuButton,
   Select,
   Textarea,
 } from "@/components/ui";
@@ -28,7 +29,9 @@ import {
   type OrganizationPublicProfileInput,
 } from "@/lib/api/account";
 import type { OrganizationResponse } from "@/lib/backend/contracts";
+import { maskPersonalTaxId, maskPhone } from "@/lib/br-documents";
 import { useMutation } from "@tanstack/react-query";
+import { FileText, Save, Store, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -36,6 +39,10 @@ type Section = "public" | "private";
 const SECTION_TITLES: Record<Section, string> = {
   public: "Perfil público da ONG",
   private: "Representante e documentos",
+};
+const SECTION_ICONS: Record<Section, LucideIcon> = {
+  public: Store,
+  private: FileText,
 };
 
 type PublicDraft = {
@@ -78,8 +85,9 @@ type OrganizationProfileSectionsProps = {
 };
 
 /**
- * Edits the slug, public profile and member-only private profile. Go returns a
- * non-suspended organization to review whenever the private profile is saved.
+ * MenuList rows that edit the slug, public profile and member-only private
+ * profile in sheets. Go returns a non-suspended organization to review whenever
+ * the private profile is saved.
  */
 export function OrganizationProfileSections({
   organization,
@@ -197,6 +205,15 @@ export function OrganizationProfileSections({
     else savePrivate(false);
   }
 
+  const isChanged =
+    section === "public"
+      ? publicDraft.slug.trim() !== saved.slug ||
+        !isSameValue(fromPublicDraft(publicDraft), saved.profile)
+      : !isSameValue(
+          normalizeOrganizationPrivateProfile(privateDraft),
+          saved.privateProfile,
+        );
+
   const fields: Record<Section, ReactNode> = {
     public: (
       <>
@@ -309,11 +326,12 @@ export function OrganizationProfileSections({
           autoComplete="off"
           hint="Somente números, 11 dígitos."
           maxLength={14}
-          value={privateDraft.representativeCpf}
+          placeholder="000.000.000-00"
+          value={maskPersonalTaxId(privateDraft.representativeCpf)}
           onChange={(event) =>
             setPrivateDraft({
               ...privateDraft,
-              representativeCpf: event.target.value,
+              representativeCpf: maskPersonalTaxId(event.target.value),
             })
           }
         />
@@ -333,12 +351,15 @@ export function OrganizationProfileSections({
           id="ngo-representative-phone"
           label="Telefone do representante"
           type="tel"
-          maxLength={PROFILE_LIMITS.representativePhone}
+          inputMode="tel"
+          autoComplete="tel-national"
+          placeholder="(00) 00000-0000"
+          maxLength={15}
           value={privateDraft.representativePhone}
           onChange={(event) =>
             setPrivateDraft({
               ...privateDraft,
-              representativePhone: event.target.value,
+              representativePhone: maskPhone(event.target.value),
             })
           }
         />
@@ -381,59 +402,62 @@ export function OrganizationProfileSections({
     ),
   };
 
-  return (
-    <section
-      aria-labelledby="ngo-profile-title"
-      className="flex flex-col gap-3"
+  const sheet = section ? (
+    <BottomSheet
+      title={SECTION_TITLES[section]}
+      isBusy={update.isPending || isUploading}
+      onClose={() => setSection(null)}
+      footer={
+        <>
+          <FormError id="ngo-profile-error">{error}</FormError>
+          {isSaved ? <p role="status">Alterações salvas.</p> : null}
+          <Button
+            size="lg"
+            icon={Save}
+            onClick={handleSave}
+            loading={update.isPending}
+            disabled={isUploading || !isChanged}
+          >
+            Salvar alterações
+          </Button>
+        </>
+      }
     >
-      <h2 id="ngo-profile-title" className="text-lg font-bold">
-        Perfil completo
-      </h2>
+      <div className="flex flex-col gap-4">{fields[section]}</div>
+    </BottomSheet>
+  ) : null;
+
+  return (
+    <>
       {(["public", "private"] as const).map((key) => (
-        <Button
+        <MenuButton
           key={key}
-          variant="outline"
-          className="justify-start"
+          icon={SECTION_ICONS[key]}
           aria-haspopup="dialog"
           onClick={() => {
             setError(null);
             setIsSaved(false);
             setSection(key);
           }}
-        >
-          {SECTION_TITLES[key]}
-        </Button>
-      ))}
-      {section ? (
-        <BottomSheet
-          title={SECTION_TITLES[section]}
-          isBusy={update.isPending || isUploading}
-          onClose={() => setSection(null)}
-          footer={
-            <>
-              <FormError id="ngo-profile-error">{error}</FormError>
-              {isSaved ? <p role="status">Alterações salvas.</p> : null}
-              <Button
-                onClick={handleSave}
-                loading={update.isPending}
-                disabled={isUploading}
-              >
-                Salvar alterações
-              </Button>
-            </>
+          dialog={
+            key === section ? (
+              <>
+                {sheet}
+                {isConfirmingLoss ? (
+                  <VerificationLossDialog
+                    change="os dados do representante ou os documentos"
+                    isBusy={update.isPending}
+                    onConfirm={() => savePrivate(true)}
+                    onClose={() => setIsConfirmingLoss(false)}
+                  />
+                ) : null}
+              </>
+            ) : null
           }
         >
-          <div className="flex flex-col gap-4">{fields[section]}</div>
-        </BottomSheet>
-      ) : null}
-      {isConfirmingLoss ? (
-        <VerificationLossDialog
-          change="os dados do representante ou os documentos"
-          isBusy={update.isPending}
-          onConfirm={() => savePrivate(true)}
-          onClose={() => setIsConfirmingLoss(false)}
-        />
-      ) : null}
-    </section>
+          {SECTION_TITLES[key]}
+        </MenuButton>
+      ))}
+    </>
   );
 }

@@ -1,12 +1,15 @@
 "use client";
 import { VerificationLossDialog } from "@/components/ngo/verification-loss-dialog";
 import { Button, FormError, Input, Textarea } from "@/components/ui";
+import { isSameValue } from "@/lib/api/account";
 import { apiMutations } from "@/lib/api/mutations";
 import type {
   OrganizationResponse,
   UserResponse,
 } from "@/lib/backend/contracts";
+import { maskPhone } from "@/lib/br-documents";
 import { useMutation } from "@tanstack/react-query";
+import { Save } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 
@@ -22,17 +25,19 @@ export function OrganizationForm({
   const update = useMutation(apiMutations.updateOrganization());
   const select = useMutation(apiMutations.selectOrganization());
   const [createdId, setCreatedId] = useState<string | null>(null);
-  const [draft, setDraft] = useState({
+  const [savedDraft, setSavedDraft] = useState(() => ({
     name: organization?.name ?? "",
     legalName: organization?.legalName ?? "",
     registrationNumber: organization?.registrationNumber ?? "",
     description: organization?.description ?? "",
     email: organization?.officialChannels.email ?? user.email,
-    phone: organization?.officialChannels.phone ?? "",
+    phone: maskPhone(organization?.officialChannels.phone ?? ""),
     website: organization?.officialChannels.website ?? "",
     city: organization?.location?.city ?? user.location?.city ?? "",
     state: organization?.location?.state ?? user.location?.state ?? "",
-  });
+  }));
+  const [draft, setDraft] = useState(savedDraft);
+  const isChanged = !isSameValue(draft, savedDraft);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const [isConfirmingRename, setIsConfirmingRename] = useState(false);
@@ -79,6 +84,7 @@ export function OrganizationForm({
       if (organization) {
         await update.mutateAsync({ id: organization.id, changes: input });
         setIsConfirmingRename(false);
+        setSavedDraft(draft);
         setSaved(true);
         router.refresh();
       } else {
@@ -156,9 +162,15 @@ export function OrganizationForm({
       <Input
         id="ngo-phone"
         label="Telefone oficial"
-        maxLength={30}
+        type="tel"
+        inputMode="tel"
+        autoComplete="tel-national"
+        placeholder="(00) 00000-0000"
+        maxLength={15}
         value={draft.phone}
-        onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
+        onChange={(event) =>
+          setDraft({ ...draft, phone: maskPhone(event.target.value) })
+        }
       />
       <Input
         id="ngo-website"
@@ -192,7 +204,13 @@ export function OrganizationForm({
           O cadastro será analisado antes da liberação para publicar animais.
         </p>
       ) : null}
-      <Button type="submit" loading={isPending}>
+      <Button
+        type="submit"
+        size={organization ? "lg" : undefined}
+        icon={organization ? Save : undefined}
+        loading={isPending}
+        disabled={Boolean(organization) && !isChanged}
+      >
         {organization
           ? "Salvar alterações"
           : createdId

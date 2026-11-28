@@ -3,33 +3,50 @@ import { QueryStatus } from "@/components/backend/query-status";
 import {
   Button,
   Checkbox,
+  cn,
   FormError,
   Input,
-  Select,
   Textarea,
 } from "@/components/ui";
+import { isSameValue } from "@/lib/api/account";
 import { apiMutations, type PaymentDetailsInput } from "@/lib/api/mutations";
 import { paymentDetailsOptions } from "@/lib/api/queries";
 import type { PaymentDetails } from "@/lib/backend/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Landmark, QrCode, Save, type LucideIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
 import { VerificationLossDialog } from "./verification-loss-dialog";
 
+const PAYMENT_METHODS: {
+  value: "pix" | "bank_transfer";
+  label: string;
+  icon: LucideIcon;
+}[] = [
+  { value: "pix", label: "PIX", icon: QrCode },
+  { value: "bank_transfer", label: "Transferência bancária", icon: Landmark },
+];
+
 type PaymentDetailsFormProps = {
   organizationId: string;
   isVerified: boolean;
+  /** Hide the section heading when a sheet title already names it. */
+  hasHeading?: boolean;
 };
 
 /** Donation instructions published by the organization (direct transfers). */
 export function PaymentDetailsForm({
   organizationId,
   isVerified,
+  hasHeading = true,
 }: PaymentDetailsFormProps) {
   const query = useQuery(paymentDetailsOptions(organizationId));
   return (
     <section aria-labelledby="payment-title" className="flex flex-col gap-3">
-      <h2 id="payment-title" className="text-lg font-bold">
+      <h2
+        id="payment-title"
+        className={hasHeading ? "text-lg font-bold" : "sr-only"}
+      >
         Dados para doação
       </h2>
       <QueryStatus query={query} />
@@ -45,7 +62,7 @@ export function PaymentDetailsForm({
   );
 }
 
-type PaymentDetailsFieldsProps = PaymentDetailsFormProps & {
+type PaymentDetailsFieldsProps = Omit<PaymentDetailsFormProps, "hasHeading"> & {
   current: PaymentDetails | null;
 };
 
@@ -56,7 +73,7 @@ function PaymentDetailsFields({
 }: PaymentDetailsFieldsProps) {
   const router = useRouter();
   const update = useMutation(apiMutations.updatePaymentDetails());
-  const [draft, setDraft] = useState({
+  const [savedDraft, setSavedDraft] = useState(() => ({
     method: current?.method ?? "pix",
     pixKey: current?.pixKey ?? "",
     bankName: current?.bankName ?? "",
@@ -65,7 +82,9 @@ function PaymentDetailsFields({
     accountHolder: current?.accountHolder ?? "",
     instructions: current?.instructions ?? "",
     published: current?.published ?? false,
-  });
+  }));
+  const [draft, setDraft] = useState(savedDraft);
+  const isChanged = !isSameValue(draft, savedDraft);
   const [isConfirming, setIsConfirming] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
@@ -103,6 +122,7 @@ function PaymentDetailsFields({
     try {
       await update.mutateAsync({ organizationId, details });
       setIsConfirming(false);
+      setSavedDraft(draft);
       setIsSaved(true);
       router.refresh();
     } catch (failure: unknown) {
@@ -117,21 +137,36 @@ function PaymentDetailsFields({
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-      <Select
-        id="payment-method"
-        label="Forma de doação"
-        value={draft.method}
-        options={[
-          { value: "pix", label: "PIX" },
-          { value: "bank_transfer", label: "Transferência bancária" },
-        ]}
-        onChange={(event) =>
-          setDraft({
-            ...draft,
-            method: event.target.value === "pix" ? "pix" : "bank_transfer",
-          })
-        }
-      />
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-2 text-sm font-semibold">Forma de doação</legend>
+        <div className="grid grid-cols-2 gap-3">
+          {PAYMENT_METHODS.map(({ value, label, icon: Icon }) => (
+            <label
+              key={value}
+              className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border border-border-light p-4 text-center font-bold has-checked:border-primary has-checked:bg-primary-faint has-focus-visible:ring-2 has-focus-visible:ring-primary"
+            >
+              <input
+                type="radio"
+                name="payment-method"
+                value={value}
+                checked={draft.method === value}
+                onChange={() => setDraft({ ...draft, method: value })}
+                className="sr-only"
+              />
+              <Icon
+                className={cn(
+                  "size-8",
+                  draft.method === value
+                    ? "text-accent-tertiary"
+                    : "text-neutral-600",
+                )}
+                aria-hidden="true"
+              />
+              {label}
+            </label>
+          ))}
+        </div>
+      </fieldset>
       {isPix ? (
         <Input
           id="payment-pix-key"
@@ -208,7 +243,13 @@ function PaymentDetailsFields({
       />
       <FormError id="payment-error">{error}</FormError>
       {isSaved ? <p role="status">Dados para doação salvos.</p> : null}
-      <Button type="submit" loading={update.isPending}>
+      <Button
+        type="submit"
+        size="lg"
+        icon={Save}
+        loading={update.isPending}
+        disabled={!isChanged}
+      >
         Salvar dados para doação
       </Button>
       {isConfirming ? (
