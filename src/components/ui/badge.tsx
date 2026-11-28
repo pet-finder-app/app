@@ -7,10 +7,10 @@ export type BadgeSize = "sm" | "md";
 
 const tones: Record<BadgeTone, string> = {
   neutral: "bg-blue-400 text-neutral-900",
-  info: "bg-primary-faint text-lime-800",
-  success: "bg-primary-soft text-lime-800",
-  warning: "bg-orange-300 text-neutral-900",
-  danger: "bg-accent-peach text-neutral-900",
+  info: "bg-sky-100 text-sky-800",
+  success: "bg-green-100 text-green-800",
+  warning: "bg-amber-100 text-amber-800",
+  danger: "bg-red-100 text-red-800",
   /** Neutral metadata tag for species, breed, or age; not a status indicator. */
   outline: "border border-neutral-900 bg-white text-neutral-900",
 };
