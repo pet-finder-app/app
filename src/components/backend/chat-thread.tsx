@@ -13,14 +13,15 @@ import {
   useMutation,
   useQueryClient,
 } from "@tanstack/react-query";
+import { Loader2, SendHorizontal } from "lucide-react";
 import {
+  Fragment,
   useEffect,
   useLayoutEffect,
   useRef,
   useState,
   type FormEvent,
 } from "react";
-import { formatDate } from "./labels";
 import { QueryStatus } from "./query-status";
 
 /** Wait for bursts of real-time messages before advancing the read cursor. */
@@ -33,6 +34,78 @@ const CONNECTION_LABELS = {
 } as const;
 
 type ChatThreadProps = { id: string; userId: string };
+const timeFormat = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const dayFormat = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "long",
+});
+const dayWithYearFormat = new Intl.DateTimeFormat("pt-BR", {
+  day: "numeric",
+  month: "long",
+  year: "numeric",
+});
+
+/** Local calendar day, used to group messages. */
+function dayKey(date: Date) {
+  return `${date.getFullYear()}-${date.getMonth()}-${date.getDate()}`;
+}
+
+/** "Hoje", "Ontem", or the date; the year only appears for other years. */
+function dayLabel(date: Date, now: Date) {
+  const yesterday = new Date(now);
+  yesterday.setDate(now.getDate() - 1);
+  if (dayKey(date) === dayKey(now)) return "Hoje";
+  if (dayKey(date) === dayKey(yesterday)) return "Ontem";
+  return (
+    date.getFullYear() === now.getFullYear() ? dayFormat : dayWithYearFormat
+  ).format(date);
+}
+
+/** Same sender within the same displayed minute. */
+function isSameBurst(
+  a: { senderId: string | null; createdAt: string | null },
+  b: { senderId: string | null; createdAt: string | null } | undefined,
+) {
+  if (
+    !b ||
+    !a.senderId ||
+    !a.createdAt ||
+    !b.createdAt ||
+    a.senderId !== b.senderId
+  )
+    return false;
+  const first = new Date(a.createdAt);
+  const second = new Date(b.createdAt);
+  return (
+    dayKey(first) === dayKey(second) &&
+    timeFormat.format(first) === timeFormat.format(second)
+  );
+}
+
+/**
+ * Marks where each local day starts and which message closes a burst (same
+ * sender, same minute); only that one shows its time. Messages without a
+ * timestamp stay in the current day group.
+ */
+function buildTimeline<
+  T extends { senderId: string | null; createdAt: string | null },
+>(messages: T[]) {
+  let currentDay: string | null = null;
+  return messages.map((message, index) => {
+    const sentAt = message.createdAt ? new Date(message.createdAt) : null;
+    const day = sentAt ? dayKey(sentAt) : currentDay;
+    const startsDay = sentAt !== null && day !== currentDay;
+    currentDay = day;
+    const next = messages[index + 1];
+    const continuesBurst = isSameBurst(message, messages[index - 1]);
+    const showsTime = !isSameBurst(message, next);
+    return { message, sentAt, startsDay, continuesBurst, showsTime };
+  });
+}
+
 export function ChatThread({ id, userId }: ChatThreadProps) {
   const client = useQueryClient();
   const socket = useChatSocket(id);
@@ -72,6 +145,7 @@ export function ChatThread({ id, userId }: ChatThreadProps) {
       ]),
     ).values(),
   ).reverse();
+  const timeline = buildTimeline(messages);
   const latestMessageId = messages.at(-1)?.id;
   const { mutate: markRead } = useMutation(
     communityMutations.markConversationRead(),
@@ -136,8 +210,7 @@ export function ChatThread({ id, userId }: ChatThreadProps) {
   return (
     <>
       <QueryStatus query={query} />
-      <p className="text-sm">Conversa mediada pela organização.</p>
-      <p role="status" className="text-xs">
+      <p role="status" className="text-center text-xs text-neutral-600">
         {CONNECTION_LABELS[socket.status]}
       </p>
       {query.hasNextPage ? (
@@ -153,53 +226,93 @@ export function ChatThread({ id, userId }: ChatThreadProps) {
       <ul
         aria-live="polite"
         aria-label="Mensagens"
-        className="flex flex-col gap-3"
+        className="flex flex-col gap-1"
       >
-        {messages.map((message) => (
-          <li
-            key={message.id}
-            className={cn(
-              "flex flex-col",
-              message.senderId === userId ? "items-end" : "items-start",
-            )}
-          >
-            <p
-              className={cn(
-                "max-w-[85%] rounded-2xl px-3 py-2 break-words whitespace-pre-wrap",
-                message.senderId === userId ? "bg-primary" : "bg-secondary",
-              )}
-            >
-              {message.body}
-            </p>
-            <time className="text-xs">{formatDate(message.createdAt)}</time>
-          </li>
-        ))}
+        {timeline.map(
+          ({ message, sentAt, startsDay, continuesBurst, showsTime }) => {
+            const isOwn = message.senderId === userId;
+            return (
+              <Fragment key={message.id}>
+                {startsDay ? (
+                  <li className="flex justify-center py-1">
+                    <time
+                      dateTime={message.createdAt?.slice(0, 10)}
+                      className="rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-600"
+                    >
+                      {sentAt ? dayLabel(sentAt, new Date()) : null}
+                    </time>
+                  </li>
+                ) : null}
+                <li
+                  className={cn(
+                    "flex flex-col gap-0.5",
+                    isOwn ? "items-end" : "items-start",
+                    // Balloons of one burst sit close; a new burst gets air.
+                    !continuesBurst && "mt-2",
+                  )}
+                >
+                  <p
+                    className={cn(
+                      "max-w-[85%] rounded-2xl px-3 py-2 break-words whitespace-pre-wrap",
+                      isOwn ? "bg-primary" : "bg-secondary",
+                    )}
+                  >
+                    {message.body}
+                  </p>
+                  {showsTime && sentAt && message.createdAt ? (
+                    <time
+                      dateTime={message.createdAt}
+                      className="px-1 text-xs text-neutral-600"
+                    >
+                      {timeFormat.format(sentAt)}
+                    </time>
+                  ) : null}
+                </li>
+              </Fragment>
+            );
+          },
+        )}
       </ul>
-      <ActionBar>
+      <ActionBar className="border-t-0! pt-2! shadow-none!">
         <form onSubmit={submit} className="flex flex-col gap-2">
-          <FormError id="message-send-error">
+          {/* Stays mounted for announcements but takes no space while empty. */}
+          <FormError
+            id="message-send-error"
+            className={mutation.error ? undefined : "sr-only"}
+          >
             {mutation.error?.message}
           </FormError>
           {mutation.data?.warning ? (
             <p role="status">A mensagem recebeu um aviso de moderação.</p>
           ) : null}
-          <div className="flex items-end gap-2">
-            <Input
-              id="message"
-              label="Mensagem"
-              className="min-w-0 flex-1"
-              maxLength={5000}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-            />
-            <Button
-              type="submit"
-              loading={mutation.isPending}
-              disabled={!text.trim()}
-            >
-              Enviar
-            </Button>
-          </div>
+          <Input
+            id="message"
+            label="Mensagem"
+            isLabelHidden
+            placeholder="Mensagem"
+            autoComplete="off"
+            maxLength={5000}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            trailing={
+              <button
+                type="submit"
+                aria-label="Enviar mensagem"
+                aria-busy={mutation.isPending || undefined}
+                disabled={!text.trim() || mutation.isPending}
+                className="flex size-9 items-center justify-center rounded-full bg-primary text-neutral-900 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none disabled:bg-neutral-100 disabled:text-neutral-400 motion-safe:transition-transform motion-safe:active:scale-90"
+              >
+                {mutation.isPending ? (
+                  <Loader2
+                    className="size-4 animate-spin motion-reduce:animate-none"
+                    aria-hidden="true"
+                  />
+                ) : (
+                  <SendHorizontal className="size-4" aria-hidden="true" />
+                )}
+              </button>
+            }
+          />
         </form>
       </ActionBar>
     </>

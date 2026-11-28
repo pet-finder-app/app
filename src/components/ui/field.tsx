@@ -51,6 +51,8 @@ export type FieldBaseProps = {
   labelIcon?: LucideIcon;
   /** Visible instructions associated with the field. */
   hint?: string;
+  /** Keep the label for assistive technology only, such as a chat composer with a placeholder. */
+  isLabelHidden?: boolean;
   /** Expose invalid state to assistive technology. */
   invalid?: boolean;
   /** Identifier of an external error message. */
@@ -77,7 +79,7 @@ export function useFieldA11y({
 
 type FieldProps = Pick<
   FieldBaseProps,
-  "id" | "label" | "labelIcon" | "hint" | "tone"
+  "id" | "label" | "labelIcon" | "hint" | "tone" | "isLabelHidden"
 > & {
   hintId?: string;
   /** Use a span label for hidden inputs such as file controls. */
@@ -94,6 +96,7 @@ export function Field({
   hintId,
   tone = "light",
   labelAsSpan,
+  isLabelHidden = false,
   children,
   className,
 }: FieldProps) {
@@ -112,9 +115,14 @@ export function Field({
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       {labelAsSpan ? (
-        <span className={fieldLabelClass[tone]}>{labelContent}</span>
+        <span className={isLabelHidden ? "sr-only" : fieldLabelClass[tone]}>
+          {labelContent}
+        </span>
       ) : (
-        <label htmlFor={id} className={fieldLabelClass[tone]}>
+        <label
+          htmlFor={id}
+          className={isLabelHidden ? "sr-only" : fieldLabelClass[tone]}
+        >
           {labelContent}
         </label>
       )}

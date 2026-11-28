@@ -20,6 +20,7 @@ export function Input({
   id,
   label,
   labelIcon,
+  isLabelHidden,
   hint,
   invalid,
   errorId,
@@ -36,6 +37,7 @@ export function Input({
       id={id}
       label={label}
       labelIcon={labelIcon}
+      isLabelHidden={isLabelHidden}
       hint={hint}
       hintId={hintId}
       tone={tone}
