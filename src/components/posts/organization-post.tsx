@@ -1,7 +1,6 @@
 "use client";
 
 import { NgoPostHeader } from "@/components/ngo/ngo-post-header";
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PostMediaCarousel } from "./post-media-carousel";
 
@@ -39,30 +38,19 @@ export function OrganizationPost({
   headerAction,
   onPhotoDoubleTap,
 }: OrganizationPostProps) {
-  const header = (
-    <NgoPostHeader
-      compact
-      name={organization.name}
-      nickname={organization.nickname}
-      logoUrl={organization.logoUrl}
-      action={headerAction}
-    />
-  );
   return (
     <article
       aria-label={`Publicação de ${organization.name}`}
       className="flex min-w-0 flex-col gap-2 bg-white pb-3 text-text"
     >
-      {organizationHref ? (
-        <Link
-          href={organizationHref}
-          className="block focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-accent-tertiary"
-        >
-          {header}
-        </Link>
-      ) : (
-        header
-      )}
+      <NgoPostHeader
+        compact
+        name={organization.name}
+        nickname={organization.nickname}
+        logoUrl={organization.logoUrl}
+        href={organizationHref}
+        action={headerAction}
+      />
       {mediaUrls.length ? (
         <PostMediaCarousel
           post={{ media: mediaUrls.map((url) => ({ url, type: "image" })) }}

@@ -96,6 +96,11 @@ export function FeedPost({
           name={ngo.name}
           nickname={ngo.nickname}
           logoUrl={ngo.logoUrl}
+          href={
+            item.organizationId
+              ? `/organizations/${encodeURIComponent(item.organizationId)}`
+              : undefined
+          }
           action={
             <FeedPostMenu
               targetType={post ? "post" : "pet"}

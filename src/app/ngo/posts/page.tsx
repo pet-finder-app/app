@@ -46,7 +46,6 @@ export default async function Page() {
             source={{ kind: "organization", organizationId: organization.id }}
             emptyMessage="A ONG ainda não publicou nada."
             isManaging
-            hasOrganizationLink={false}
             header={
               <>
                 {canPublish ? createButton : null}
