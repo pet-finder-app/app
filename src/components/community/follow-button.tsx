@@ -62,3 +62,17 @@ export function FollowButton({
     </div>
   );
 }
+
+type FollowerCountProps = { organizationId: string; className?: string };
+
+/** Follower total shared with FollowButton's query; hidden when Go refuses it. */
+export function FollowerCount({
+  organizationId,
+  className,
+}: FollowerCountProps) {
+  const query = useQuery(followersOptions(organizationId));
+  if (!query.data) return null;
+  return (
+    <span className={className}>{followerLabel(query.data.followerCount)}</span>
+  );
+}

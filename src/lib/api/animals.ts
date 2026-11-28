@@ -10,12 +10,17 @@ import {
   organizationAnalyticsSchema,
   type AnimalAttributes,
 } from "@/lib/backend/contracts";
-import { mutationOptions, queryOptions } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  mutationOptions,
+  queryOptions,
+} from "@tanstack/react-query";
 import { z } from "zod";
 import { ApiError, requestData } from "./client";
 import { mutationKeys, queryKeys } from "./keys";
 import type { ApiMutationMeta } from "./meta";
 import { body, uploadMedia, type LocationInput } from "./mutations";
+import { nextPageParam } from "./pagination";
 import { backendPath } from "./queries";
 
 export const ANIMAL_SPECIES = [
@@ -140,6 +145,26 @@ export const animalQueries = {
         ),
     });
   },
+  /** One organization's available animals, through public discovery. */
+  byOrganization: (organizationId: string) =>
+    infiniteQueryOptions({
+      // Shares the `animals/list` prefix invalidated after animal changes.
+      queryKey: [...queryKeys.animals, "list", "organization", organizationId],
+      initialPageParam: 1,
+      queryFn: ({ pageParam, signal }) =>
+        requestData(
+          backendPath(
+            `/v1/animals?${new URLSearchParams({
+              page: String(pageParam),
+              page_size: String(DISCOVER_PAGE_SIZE),
+              organization_id: organizationId,
+            })}`,
+          ),
+          collectionResponseListAvailableAnimalsRowSchema,
+          { signal },
+        ),
+      getNextPageParam: nextPageParam,
+    }),
   history: (id: string) =>
     queryOptions({
       queryKey: [...queryKeys.animal(id), "history"],
