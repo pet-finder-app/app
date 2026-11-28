@@ -60,7 +60,23 @@ export async function fetchBackend(
   }
 }
 
-const refreshes = new Map<string, Promise<AuthSessionResponse | null>>();
+type RefreshRegistry = Map<string, Promise<AuthSessionResponse | null>>;
+declare global {
+  var petfinderBackendRefreshes: RefreshRegistry | undefined;
+}
+/**
+ * Next bundles the proxy and each route handler separately, so a module-level
+ * map would not be shared between them. One registry per process lets a page
+ * navigation and concurrent API calls reuse a single rotation of the same token.
+ */
+const refreshes: RefreshRegistry = (globalThis.petfinderBackendRefreshes ??=
+  new Map());
+/**
+ * Go answers a just-rotated token with 401 (and revokes every session after
+ * 30 seconds), so requests that still carry the previous cookie must reuse the
+ * rotated tokens instead of refreshing again. Keep results inside that window.
+ */
+const ROTATED_TOKEN_REUSE_MS = 25_000;
 
 /** Coalesce concurrent requests that arrive with the same rotating refresh cookie. */
 export function refreshBackendSession(
@@ -82,7 +98,10 @@ export function refreshBackendSession(
   refreshes.set(refreshToken, pending);
   void pending.then(
     () => {
-      const timer = setTimeout(() => refreshes.delete(refreshToken), 5_000);
+      const timer = setTimeout(
+        () => refreshes.delete(refreshToken),
+        ROTATED_TOKEN_REUSE_MS,
+      );
       timer.unref();
     },
     () => refreshes.delete(refreshToken),

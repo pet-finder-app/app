@@ -127,6 +127,63 @@ test("concurrent requests coalesce rotating refresh tokens", async (t) => {
   assert.equal(refreshes, 1);
 });
 
+test("late requests with the just-rotated cookie reuse the new tokens", async (t) => {
+  setup(t);
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let refreshes = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.pathname.endsWith("/refresh")) {
+      refreshes++;
+      // Go rejects a token it has already rotated.
+      return refreshes === 1 ? Response.json(tokens) : unauthorized();
+    }
+    return Response.json(user);
+  });
+  const first = await authenticatedBackendRequest(
+    "/v1/me",
+    {},
+    undefined,
+    "late-refresh",
+  );
+  // Arrives seconds after the rotation finished, still carrying the old cookie.
+  t.mock.timers.tick(10_000);
+  const late = await authenticatedBackendRequest(
+    "/v1/me",
+    {},
+    undefined,
+    "late-refresh",
+  );
+  assert.equal(refreshes, 1);
+  assert.equal(late.response.status, 200);
+  assert.equal(late.tokens.refreshToken, first.tokens.refreshToken);
+});
+
+test("refreshes are shared across separately bundled modules", async (t) => {
+  setup(t);
+  let refreshes = 0;
+  t.mock.method(globalThis, "fetch", async (url) => {
+    if (url.pathname.endsWith("/refresh")) {
+      refreshes++;
+      return Response.json(tokens);
+    }
+    return Response.json(user);
+  });
+  // A second module instance stands in for the proxy bundle.
+  const proxyCopy = await import(
+    `../src/lib/backend/transport.ts?bundle=${Date.now()}`
+  );
+  await Promise.all([
+    authenticatedBackendRequest("/v1/me", {}, undefined, "shared-refresh"),
+    proxyCopy.authenticatedBackendRequest(
+      "/v1/me",
+      {},
+      undefined,
+      "shared-refresh",
+    ),
+  ]);
+  assert.equal(refreshes, 1);
+});
+
 test("invalid OTP does not refresh valid credentials", async (t) => {
   setup(t);
   let calls = 0;
