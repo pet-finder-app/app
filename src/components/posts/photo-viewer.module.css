@@ -8,7 +8,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  background: var(--color-bg-black);
+  background: transparent;
   color: var(--color-text-light);
   overflow: hidden;
 }
@@ -18,7 +18,15 @@
   flex-direction: column;
 }
 
+/* The scrim paints the black background so it can fade in while opening. */
 .dialog::backdrop {
+  background: transparent;
+}
+
+.scrim {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
   background: var(--color-bg-black);
 }
 
@@ -46,6 +54,12 @@
 
 .surface:active {
   cursor: grabbing;
+}
+
+.slide {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
 }
 
 .image {
