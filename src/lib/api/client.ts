@@ -97,6 +97,31 @@ export async function requestJson(
   return payload;
 }
 
+/** Binary downloads (media bytes) keep the same Portuguese error handling as JSON. */
+export async function requestBlob(
+  path: string,
+  init?: RequestInit,
+): Promise<Blob> {
+  let response: Response;
+  try {
+    response = await fetch(path, init);
+  } catch (error: unknown) {
+    if (init?.signal?.aborted) throw error;
+    throw new Error("Falha de conexão. Tente novamente.");
+  }
+  if (!response.ok) {
+    throw new ApiError(
+      response.status,
+      response.status === 404 || response.status === 403
+        ? "Arquivo não encontrado ou sem permissão de acesso."
+        : "Não foi possível carregar o arquivo.",
+      undefined,
+      path.startsWith("/api/"),
+    );
+  }
+  return response.blob();
+}
+
 export function jsonBody(value: unknown): RequestInit {
   return {
     method: "POST",

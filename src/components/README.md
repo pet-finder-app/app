@@ -29,7 +29,7 @@ Reusable components belong in `src/components`, grouped by feature:
 | `community` | NGO posts, follows, following feed, notifications |
 | `donations` | Donation reports, history, NGO decisions and totals |
 | `location` | Browser location preference controls |
-| `media` | Upload field backed by the Go media API |
+| `media` | Upload field and inline document preview backed by the Go media API |
 | `navigation` | Shared navigation primitives |
 | `ngo` | NGO navigation, profile sections, donation details, verification-loss warning |
 | `posts` | Feed and NGO post presentation, media carousel, and options |

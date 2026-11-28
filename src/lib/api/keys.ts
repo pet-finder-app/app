@@ -36,6 +36,7 @@ export const queryKeys = {
   verificationQueue: (status: string, page: number) =>
     ["verification", "queue", status, page] as const,
   verificationReview: (id: string) => ["verification", "review", id] as const,
+  mediaFile: (href: string) => ["media", href] as const,
   location: ["location"],
 } as const;
 export const mutationKeys = {

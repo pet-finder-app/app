@@ -23,7 +23,7 @@ import {
 import { sessionSchema } from "@/lib/session";
 import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
-import { ApiError, requestData } from "./client";
+import { ApiError, requestBlob, requestData } from "./client";
 import { queryKeys } from "./keys";
 import { nextPageParam } from "./pagination";
 
@@ -318,6 +318,15 @@ export function verificationReviewOptions(id: string) {
         verificationReviewItemSchema,
         { signal },
       ),
+  });
+}
+
+/** Media bytes from a proxied Go media URL; uploads are immutable, so never stale. */
+export function mediaFileOptions(href: string) {
+  return queryOptions({
+    queryKey: queryKeys.mediaFile(href),
+    queryFn: ({ signal }) => requestBlob(href, { signal }),
+    staleTime: Infinity,
   });
 }
 
