@@ -40,14 +40,10 @@ export function maskPostalCode(value: string): string {
     .replace(/^(\d{5})(\d)/, "$1-$2");
 }
 
+/** Brazilian mobile format, always "(xx) xxxxx-xxxx". */
 export function maskPhone(value: string): string {
-  const d = onlyDigits(value).slice(0, 11);
-  if (d.length <= 10) {
-    return d
-      .replace(/^(\d{2})(\d)/, "($1) $2")
-      .replace(/(\d{4})(\d{1,4})$/, "$1-$2");
-  }
-  return d
+  return onlyDigits(value)
+    .slice(0, 11)
     .replace(/^(\d{2})(\d)/, "($1) $2")
     .replace(/(\d{5})(\d{1,4})$/, "$1-$2");
 }

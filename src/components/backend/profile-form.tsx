@@ -27,6 +27,7 @@ import {
 } from "@/lib/api/account";
 import { apiMutations } from "@/lib/api/mutations";
 import type { UserResponse } from "@/lib/backend/contracts";
+import { maskPersonalTaxId, maskPhone } from "@/lib/br-documents";
 import { useMutation } from "@tanstack/react-query";
 import {
   Camera,
@@ -35,6 +36,7 @@ import {
   House,
   IdCard,
   MapPin,
+  Save,
   ShieldCheck,
   UserRound,
   type LucideIcon,
@@ -76,6 +78,7 @@ type ProfileDraft = Omit<
 };
 const toDraft = (profile: PersonalProfileInput): ProfileDraft => ({
   ...profile,
+  cpf: maskPersonalTaxId(profile.cpf),
   socialLinks: profile.socialLinks.join("\n"),
   preferences: profile.preferences.join("\n"),
 });
@@ -88,12 +91,13 @@ const fromDraft = (draft: ProfileDraft): PersonalProfileInput =>
 
 export function ProfileForm({ user }: { user: UserResponse }) {
   const router = useRouter();
-  const [draft, setDraft] = useState({
+  const [savedDraft, setSavedDraft] = useState(() => ({
     name: user.name,
-    phone: user.phone ?? "",
+    phone: maskPhone(user.phone ?? ""),
     city: user.location?.city ?? "",
     state: user.location?.state ?? "",
-  });
+  }));
+  const [draft, setDraft] = useState(savedDraft);
   const [isOpen, setIsOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSaved, setIsSaved] = useState(false);
@@ -144,12 +148,14 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             }
           : {}),
       });
-      setDraft({
+      const next = {
         name: result.name,
-        phone: result.phone ?? "",
+        phone: maskPhone(result.phone ?? ""),
         city: result.location?.city ?? "",
         state: result.location?.state ?? "",
-      });
+      };
+      setSavedDraft(next);
+      setDraft(next);
       setIsSaved(true);
     } catch (error: unknown) {
       setError(
@@ -221,6 +227,9 @@ export function ProfileForm({ user }: { user: UserResponse }) {
       address: { ...profileDraft.address, [key]: value },
     });
 
+  const isDraftChanged = !isSameValue(draft, savedDraft);
+  const isProfileChanged = !isSameValue(fromDraft(profileDraft), savedProfile);
+
   const sectionFields: Record<ProfileSection, ReactNode> = {
     photo: (
       <MediaUploadField
@@ -244,9 +253,13 @@ export function ProfileForm({ user }: { user: UserResponse }) {
           autoComplete="off"
           hint="Somente números, 11 dígitos."
           maxLength={14}
+          placeholder="000.000.000-00"
           value={profileDraft.cpf}
           onChange={(event) =>
-            setProfileDraft({ ...profileDraft, cpf: event.target.value })
+            setProfileDraft({
+              ...profileDraft,
+              cpf: maskPersonalTaxId(event.target.value),
+            })
           }
         />
         <Input
@@ -486,7 +499,13 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             <>
               <FormError id="profile-error">{error}</FormError>
               {isSaved ? <p role="status">Alterações salvas.</p> : null}
-              <Button onClick={() => void save()} loading={update.isPending}>
+              <Button
+                size="lg"
+                icon={Save}
+                onClick={() => void save()}
+                loading={update.isPending}
+                disabled={!isDraftChanged}
+              >
                 Salvar alterações
               </Button>
             </>
@@ -506,10 +525,14 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             <Input
               id="profile-phone"
               label="Telefone"
+              type="tel"
+              inputMode="tel"
+              autoComplete="tel-national"
+              placeholder="(00) 00000-0000"
               value={draft.phone}
-              maxLength={30}
+              maxLength={15}
               onChange={(event) =>
-                setDraft({ ...draft, phone: event.target.value })
+                setDraft({ ...draft, phone: maskPhone(event.target.value) })
               }
             />
             <Input
@@ -543,9 +566,11 @@ export function ProfileForm({ user }: { user: UserResponse }) {
               <FormError id="personal-profile-error">{profileError}</FormError>
               {isProfileSaved ? <p role="status">Alterações salvas.</p> : null}
               <Button
+                size="lg"
+                icon={Save}
                 onClick={requestProfileSave}
                 loading={updateProfile.isPending}
-                disabled={isUploading}
+                disabled={isUploading || !isProfileChanged}
               >
                 Salvar alterações
               </Button>

@@ -5,6 +5,7 @@ import {
   type OrganizationPublicProfile,
   type PersonalProfile,
 } from "@/lib/backend/contracts";
+import { maskPhone } from "@/lib/br-documents";
 import { mutationOptions } from "@tanstack/react-query";
 import { ApiError, requestData, requestJson } from "./client";
 import { queryKeys } from "./keys";
@@ -277,7 +278,7 @@ export function normalizeOrganizationPrivateProfile(
     representativeName: input.representativeName.trim(),
     representativeCpf: onlyDigits(input.representativeCpf),
     representativeEmail: input.representativeEmail.trim(),
-    representativePhone: input.representativePhone.trim(),
+    representativePhone: maskPhone(input.representativePhone),
     documents: input.documents.filter(Boolean),
     consentPublicContact: input.consentPublicContact,
     consentDocumentReview: input.consentDocumentReview,
