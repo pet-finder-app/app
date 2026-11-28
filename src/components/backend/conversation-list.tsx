@@ -1,20 +1,78 @@
 "use client";
+import { PawIcon } from "@/components/brand/paw-icon";
+import { profileIdentity } from "@/components/community/organization-identity";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { conversationUnreadOptions } from "@/lib/api/community";
 import { hasNextPage } from "@/lib/api/pagination";
-import { conversationsOptions } from "@/lib/api/queries";
+import {
+  animalOptions,
+  conversationsOptions,
+  organizationOptions,
+} from "@/lib/api/queries";
 import { useQuery } from "@tanstack/react-query";
-import { MessagesSquare } from "lucide-react";
+import { MessagesSquare, PawPrint, UserRound } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";
-import { formatDate } from "./labels";
+import { mediaHref } from "./labels";
 import { QueryStatus } from "./query-status";
 
-export function ConversationList({
-  organizationId,
-}: {
-  organizationId?: string;
-}) {
+const timeFormat = new Intl.DateTimeFormat("pt-BR", {
+  hour: "2-digit",
+  minute: "2-digit",
+});
+const dateFormat = new Intl.DateTimeFormat("pt-BR", {
+  day: "2-digit",
+  month: "2-digit",
+});
+
+/** Today's messages show the time; older ones the day and month. */
+function formatLastMessage(value: string | null) {
+  if (!value) return null;
+  const date = new Date(value);
+  return date.toDateString() === new Date().toDateString()
+    ? timeFormat.format(date)
+    : dateFormat.format(date);
+}
+
+type ConversationRow = {
+  id: string;
+  animalId: string | null;
+  animalName: string;
+  /** Person (NGO view) or organization (adopter view) on the other side. */
+  name: string;
+  organizationId: string | null;
+  lastMessageBody: string;
+  lastMessageAt: string | null;
+};
+
+type PetGroup = {
+  key: string;
+  animalId: string | null;
+  animalName: string;
+  conversations: ConversationRow[];
+};
+
+/** Groups keep Go's order, newest activity first, by their latest conversation. */
+function groupByPet(rows: ConversationRow[]): PetGroup[] {
+  const groups = new Map<string, PetGroup>();
+  for (const row of rows) {
+    const key = row.animalId ?? `name:${row.animalName}`;
+    const group = groups.get(key) ?? {
+      key,
+      animalId: row.animalId,
+      animalName: row.animalName,
+      conversations: [],
+    };
+    group.conversations.push(row);
+    groups.set(key, group);
+  }
+  return Array.from(groups.values());
+}
+
+type ConversationListProps = { organizationId?: string };
+
+export function ConversationList({ organizationId }: ConversationListProps) {
   const [page, setPage] = useState(1);
   const query = useQuery(conversationsOptions(organizationId, page));
   // Refresh unread counts together with the conversation list.
@@ -27,6 +85,23 @@ export function ConversationList({
       (item) => [item.conversationId, item.unreadCount] as const,
     ),
   );
+  const rows: ConversationRow[] =
+    query.data?.items.map((item) => ({
+      id: item.id,
+      animalId: item.animalId,
+      animalName: item.animalName,
+      name:
+        "counterpartyName" in item
+          ? item.counterpartyName
+          : item.organizationName,
+      organizationId: "counterpartyName" in item ? null : item.organizationId,
+      lastMessageBody: item.lastMessageBody,
+      lastMessageAt: item.lastMessageAt,
+    })) ?? [];
+  const groups = groupByPet(rows);
+  const basePath = organizationId
+    ? "/ngo/conversations"
+    : "/adopter/conversations";
   // Go's total decides whether more pages exist; never infer it from a full page.
   const hasNext = query.data ? hasNextPage(query.data.page) : false;
   return (
@@ -40,45 +115,36 @@ export function ConversationList({
           Você ainda não tem conversas.
         </EmptyState>
       ) : null}
-      <ul className="flex flex-col">
-        {query.data?.items.map((item) => {
-          const unreadCount = unreadById.get(item.id) ?? 0;
-          return (
-            <li key={item.id} className="border-b border-border-light">
-              <Link
-                className="block px-4 py-3 hover:bg-primary-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-tertiary"
-                href={`${organizationId ? "/ngo/conversations" : "/adopter/conversations"}/${item.id}`}
-              >
-                <h2 className="flex items-center justify-between gap-2 font-bold">
-                  <span className="min-w-0 truncate">{item.animalName}</span>
-                  {unreadCount > 0 ? (
-                    <span className="shrink-0 rounded-full bg-red-700 px-2 py-0.5 text-xs text-white">
-                      {unreadCount > 99 ? "99+" : unreadCount}
-                      <span className="sr-only">
-                        {unreadCount === 1
-                          ? " mensagem não lida"
-                          : " mensagens não lidas"}
-                      </span>
-                    </span>
-                  ) : null}
-                </h2>
-                <p>
-                  {"counterpartyName" in item
-                    ? item.counterpartyName
-                    : item.organizationName}
-                </p>
-                <p className="truncate text-sm">{item.lastMessageBody}</p>
-                <time className="text-xs">
-                  {formatDate(item.lastMessageAt)}
-                </time>
-              </Link>
-            </li>
-          );
-        })}
-      </ul>
+      <div className="flex flex-col">
+        {groups.map((group) => (
+          <section
+            key={group.key}
+            aria-labelledby={`conversation-pet-${group.key}`}
+            className="border-b border-border-light pb-1"
+          >
+            <PetHeader
+              headingId={`conversation-pet-${group.key}`}
+              animalId={group.animalId}
+              animalName={group.animalName}
+              count={group.conversations.length}
+            />
+            <ul className="flex flex-col">
+              {group.conversations.map((conversation) => (
+                <li key={conversation.id}>
+                  <ConversationLink
+                    href={`${basePath}/${conversation.id}`}
+                    conversation={conversation}
+                    unreadCount={unreadById.get(conversation.id) ?? 0}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
       {/* Shown while a later page exists, or to return from the last one. */}
       {hasNext || page > 1 ? (
-        <div className="flex gap-3 px-4">
+        <div className="flex gap-3 px-4 pt-4">
           <Button
             variant="outline"
             disabled={page === 1 || query.isFetching}
@@ -96,5 +162,142 @@ export function ConversationList({
         </div>
       ) : null}
     </>
+  );
+}
+
+type PetHeaderProps = {
+  headingId: string;
+  animalId: string | null;
+  animalName: string;
+  count: number;
+};
+
+function PetHeader({ headingId, animalId, animalName, count }: PetHeaderProps) {
+  // Shares the pet page's cache; Go may refuse details the viewer cannot see.
+  const detail = useQuery({
+    ...animalOptions(animalId ?? ""),
+    enabled: Boolean(animalId),
+    retry: false,
+  });
+  const image = detail.data?.images.find(
+    (item) =>
+      item.moderationStatus === "approved" &&
+      /^https?:\/\//.test(item.storageKey),
+  );
+  return (
+    <div className="flex items-center gap-3 px-4 pt-4 pb-2">
+      <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary text-neutral-400">
+        {image ? (
+          <Image
+            unoptimized
+            src={mediaHref(image.storageKey)}
+            alt=""
+            fill
+            sizes="48px"
+            className="object-cover"
+          />
+        ) : (
+          <PawPrint className="size-5" aria-hidden="true" />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <h2 id={headingId} className="truncate text-base font-bold">
+          {animalName}
+        </h2>
+        <p className="text-xs text-neutral-600">
+          {count === 1 ? "1 conversa" : `${count} conversas`}
+        </p>
+      </div>
+    </div>
+  );
+}
+
+type ConversationLinkProps = {
+  href: string;
+  conversation: ConversationRow;
+  unreadCount: number;
+};
+
+function ConversationLink({
+  href,
+  conversation,
+  unreadCount,
+}: ConversationLinkProps) {
+  const lastAt = formatLastMessage(conversation.lastMessageAt);
+  return (
+    <Link
+      href={href}
+      className="flex items-center gap-3 py-2.5 pr-4 pl-8 hover:bg-primary-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-tertiary"
+    >
+      <CounterpartyAvatar organizationId={conversation.organizationId} />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-baseline justify-between gap-2">
+          <span
+            className={
+              unreadCount > 0
+                ? "truncate text-sm font-bold"
+                : "truncate text-sm font-semibold"
+            }
+          >
+            {conversation.name}
+          </span>
+          {lastAt && conversation.lastMessageAt ? (
+            <time
+              dateTime={conversation.lastMessageAt}
+              className="shrink-0 text-xs text-neutral-600"
+            >
+              {lastAt}
+            </time>
+          ) : null}
+        </p>
+        <p className="flex items-center justify-between gap-2">
+          <span className="truncate text-sm text-neutral-600">
+            {conversation.lastMessageBody || "Nenhuma mensagem ainda."}
+          </span>
+          {unreadCount > 0 ? (
+            <span className="shrink-0 rounded-full bg-red-700 px-2 py-0.5 text-xs font-bold text-white">
+              {unreadCount > 99 ? "99+" : unreadCount}
+              <span className="sr-only">
+                {unreadCount === 1
+                  ? " mensagem não lida"
+                  : " mensagens não lidas"}
+              </span>
+            </span>
+          ) : null}
+        </p>
+      </div>
+    </Link>
+  );
+}
+
+/** Organization logo for adopters; Go exposes no personal photos to NGOs. */
+function CounterpartyAvatar({
+  organizationId,
+}: {
+  organizationId: string | null;
+}) {
+  const organization = useQuery({
+    ...organizationOptions(organizationId ?? ""),
+    enabled: Boolean(organizationId),
+  });
+  const logoUrl = organization.data
+    ? profileIdentity(organization.data).logoUrl
+    : null;
+  return (
+    <span className="relative flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary text-neutral-600">
+      {logoUrl ? (
+        <Image
+          src={logoUrl}
+          alt=""
+          fill
+          sizes="40px"
+          className="object-cover"
+        />
+      ) : organizationId ? (
+        <PawIcon className="size-5" />
+      ) : (
+        <UserRound className="size-5" aria-hidden="true" />
+      )}
+    </span>
   );
 }
