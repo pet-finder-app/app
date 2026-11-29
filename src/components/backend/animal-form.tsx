@@ -12,6 +12,7 @@ import {
   FormError,
   Input,
   Select,
+  StateCodeInput,
   Textarea,
 } from "@/components/ui";
 import {
@@ -300,19 +301,13 @@ function AnimalEditor({
             })
           }
         />
-        <Input
+        <StateCodeInput
           id="animal-state"
           labelIcon={MapIcon}
-          placeholder="Ex.: SP"
-          label="Estado"
           required
-          maxLength={8}
           value={draft.location.state}
-          onChange={(event) =>
-            setDraft({
-              ...draft,
-              location: { ...draft.location, state: event.target.value },
-            })
+          onValueChange={(state) =>
+            setDraft({ ...draft, location: { ...draft.location, state } })
           }
         />
         <AnimalAttributesFields value={attributes} onChange={setAttributes} />

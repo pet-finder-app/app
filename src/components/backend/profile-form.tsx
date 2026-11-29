@@ -11,6 +11,7 @@ import {
   Input,
   MenuButton,
   MenuList,
+  StateCodeInput,
   Textarea,
 } from "@/components/ui";
 import { BottomSheet } from "@/components/ui/bottom-sheet";
@@ -544,14 +545,10 @@ export function ProfileForm({ user }: { user: UserResponse }) {
                 setDraft({ ...draft, city: event.target.value })
               }
             />
-            <Input
+            <StateCodeInput
               id="profile-state"
-              label="Estado"
               value={draft.state}
-              maxLength={8}
-              onChange={(event) =>
-                setDraft({ ...draft, state: event.target.value })
-              }
+              onValueChange={(state) => setDraft({ ...draft, state })}
             />
           </div>
         </BottomSheet>

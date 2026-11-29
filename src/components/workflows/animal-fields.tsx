@@ -1,5 +1,5 @@
 "use client";
-import { Input, Select, Textarea } from "@/components/ui";
+import { Input, Select, StateCodeInput, Textarea } from "@/components/ui";
 import type { SurrenderAnimalInput } from "@/lib/api/workflows";
 import type { AnimalRequest } from "@/lib/backend/contracts";
 import { z } from "zod";
@@ -194,17 +194,12 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
             })
           }
         />
-        <Input
+        <StateCodeInput
           id={`${idPrefix}-state`}
-          label="UF"
           required
-          maxLength={8}
           value={value.location.state}
-          onChange={(event) =>
-            onChange({
-              ...value,
-              location: { ...value.location, state: event.target.value },
-            })
+          onValueChange={(state) =>
+            onChange({ ...value, location: { ...value.location, state } })
           }
         />
         <Input

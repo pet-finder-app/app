@@ -98,6 +98,7 @@ native `<select>`.
 | `LinkButton` | The same visual treatment for navigation. |
 | `TextLink` | Inline link with a visible focus indicator. |
 | `Input`, `Select`, `Textarea` | Controls with accessible labels, hints, and errors. Always supply id and label. |
+| `StateCodeInput` | Two-letter state code (UF) with the "Ex.: SP" placeholder; keeps letters only, uppercased. Use it for every Go `state` / `state_code` field. |
 | `PasswordInput` | Reuses `Input` with an independent show/hide eye button. Supports the same tones, hints, and validation props. |
 | `Checkbox` | Accent-green checked box with a theme-black tick and an associated label that may contain links. |
 | `FileInput` | Single-file dropzone holding a real `File`: drag and drop or click/keyboard to browse, `accept` and `maxSize` checks with a Portuguese message, and a removable file card. |

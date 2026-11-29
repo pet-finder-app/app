@@ -1,6 +1,12 @@
 "use client";
 import { VerificationLossDialog } from "@/components/ngo/verification-loss-dialog";
-import { Button, FormError, Input, Textarea } from "@/components/ui";
+import {
+  Button,
+  FormError,
+  Input,
+  StateCodeInput,
+  Textarea,
+} from "@/components/ui";
 import { isSameValue } from "@/lib/api/account";
 import { apiMutations } from "@/lib/api/mutations";
 import type {
@@ -189,13 +195,11 @@ export function OrganizationForm({
         value={draft.city}
         onChange={(event) => setDraft({ ...draft, city: event.target.value })}
       />
-      <Input
+      <StateCodeInput
         id="ngo-state"
-        label="Estado"
         required
-        maxLength={8}
         value={draft.state}
-        onChange={(event) => setDraft({ ...draft, state: event.target.value })}
+        onValueChange={(state) => setDraft({ ...draft, state })}
       />
       <FormError id="ngo-form-error">{error}</FormError>
       {saved ? <p role="status">Alterações salvas.</p> : null}

@@ -1,6 +1,6 @@
 "use client";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button, Input, LinkButton } from "@/components/ui";
+import { Button, Input, LinkButton, StateCodeInput } from "@/components/ui";
 import {
   donationOrganizationsOptions,
   type DonationOrganizationFilter,
@@ -59,15 +59,11 @@ export function DonationOrganizationList() {
               setDraft({ ...draft, city: event.target.value })
             }
           />
-          <Input
+          <StateCodeInput
             id="donate-state"
             label="UF"
-            maxLength={2}
-            autoCapitalize="characters"
             value={draft.state}
-            onChange={(event) =>
-              setDraft({ ...draft, state: event.target.value })
-            }
+            onValueChange={(state) => setDraft({ ...draft, state })}
           />
         </div>
         <div className="flex gap-3">
