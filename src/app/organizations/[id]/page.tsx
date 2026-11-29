@@ -8,7 +8,7 @@ import { loadOrganization } from "@/components/community/load-post";
 import { profileIdentity } from "@/components/community/organization-identity";
 import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
 import { iconSize } from "@/components/ui";
-import { getCurrentUser } from "@/lib/backend/server";
+import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
 import { Globe, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -44,6 +44,8 @@ function websiteLink(value: string | null) {
 export default async function Page({ params }: PageProps) {
   const { id } = await params;
   await getCurrentUser();
+  // Opening a profile keeps the navigation of the selected NGO, if any.
+  const currentOrganization = await getCurrentOrganization();
   const organization = await loadOrganization(id);
   const identity = profileIdentity(organization);
   const isVerified = organization.verificationStatus === "verified";
@@ -52,7 +54,7 @@ export default async function Page({ params }: PageProps) {
     .join(" · ");
   const website = websiteLink(organization.officialChannels.website);
   return (
-    <BackendShell>
+    <BackendShell organization={Boolean(currentOrganization)}>
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
