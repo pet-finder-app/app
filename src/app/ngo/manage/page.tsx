@@ -1,8 +1,10 @@
 import { BackendShell } from "@/components/backend/backend-shell";
 import { OrganizationSelection } from "@/components/backend/organization-selection";
+import { profileIdentity } from "@/components/community/organization-identity";
+import { OrganizationLogo } from "@/components/ngo/organization-logo";
 import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
 import { SwitchToPersonalButton } from "@/components/ngo/switch-to-personal-button";
-import { MenuLink, MenuList } from "@/components/ui";
+import { LinkButton, MenuLink, MenuList } from "@/components/ui";
 import {
   getCurrentMembership,
   getCurrentOrganization,
@@ -33,6 +35,22 @@ export default async function Page() {
       titleAddon={
         organization ? (
           <OrganizationStatusBadge status={organization.verificationStatus} />
+        ) : null
+      }
+      titleMedia={
+        organization ? (
+          <OrganizationLogo url={profileIdentity(organization).logoUrl} />
+        ) : null
+      }
+      titleAction={
+        organization ? (
+          <LinkButton
+            href={`/organizations/${encodeURIComponent(organization.id)}`}
+            variant="outline"
+            size="sm"
+          >
+            Ver perfil
+          </LinkButton>
         ) : null
       }
       organization

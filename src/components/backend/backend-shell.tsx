@@ -13,8 +13,12 @@ type BackendShellProps = {
   hasNavigation?: boolean;
   /** Destination of the "Voltar" link at the left edge of the header. */
   backHref?: string;
-  /** Shown beside the visible title, such as a status badge. */
+  /** Shown beside the visible title, such as a status badge; below it with titleMedia. */
   titleAddon?: ReactNode;
+  /** Shown before the visible title, such as an organization logo. */
+  titleMedia?: ReactNode;
+  /** With titleMedia, shown at the opposite edge, such as a profile link. */
+  titleAction?: ReactNode;
   /** Keep the title for assistive technology only; tab bar pages already name themselves. */
   isTitleHidden?: boolean;
   /** Edge-to-edge content; children provide their own gutters. */
@@ -23,6 +27,8 @@ type BackendShellProps = {
 export function BackendShell({
   title,
   titleAddon,
+  titleMedia,
+  titleAction,
   children,
   organization = false,
   hasNavigation = true,
@@ -55,7 +61,29 @@ export function BackendShell({
         ) : null
       }
     >
-      {title && titleAddon && !isTitleHidden ? (
+      {title && titleMedia && !isTitleHidden ? (
+        <div
+          className={cn(
+            "flex items-center gap-3",
+            isFullBleed && "px-4 pt-6",
+            HIDES_PAGE_TITLE_CLASS,
+          )}
+        >
+          {titleMedia}
+          <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+            {/* The action lines up with the title, not with the badge below. */}
+            <div className="flex w-full items-center justify-between gap-3">
+              <h1 className="min-w-0 text-2xl font-bold break-words">
+                {title}
+              </h1>
+              {titleAction ? (
+                <div className="shrink-0">{titleAction}</div>
+              ) : null}
+            </div>
+            {titleAddon}
+          </div>
+        </div>
+      ) : title && titleAddon && !isTitleHidden ? (
         <div
           className={cn(
             "flex flex-wrap items-center gap-x-3 gap-y-1",
