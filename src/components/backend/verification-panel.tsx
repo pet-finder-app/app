@@ -121,6 +121,7 @@ export function VerificationPanel({
           <Textarea
             id={`${prefix}-verification-notes`}
             label="Observações para a análise (opcional)"
+            placeholder="Algo que ajude a equipe a analisar seus documentos"
             value={notes}
             maxLength={5000}
             onChange={(event) => setNotes(event.target.value)}

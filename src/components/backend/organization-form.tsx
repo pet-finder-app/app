@@ -114,6 +114,7 @@ export function OrganizationForm({
       <Input
         id="ngo-name"
         label="Nome da ONG"
+        placeholder="Ex.: Amigos dos Bichos"
         minLength={2}
         maxLength={120}
         required
@@ -125,6 +126,7 @@ export function OrganizationForm({
           <Input
             id="ngo-legal-name"
             label="Razão social"
+            placeholder="Ex.: Associação Amigos dos Bichos"
             required
             minLength={2}
             maxLength={180}
@@ -136,6 +138,7 @@ export function OrganizationForm({
           <Input
             id="ngo-registration-number"
             label="Número de registro / CNPJ"
+            placeholder="00.000.000/0000-00"
             required
             minLength={8}
             maxLength={32}
@@ -149,6 +152,7 @@ export function OrganizationForm({
       <Textarea
         id="ngo-description"
         label="Descrição"
+        placeholder="Conte a história e o trabalho da ONG"
         required
         minLength={20}
         maxLength={2000}
@@ -160,6 +164,7 @@ export function OrganizationForm({
       <Input
         id="ngo-email"
         label="E-mail oficial"
+        placeholder="contato@exemplo.org"
         type="email"
         required
         value={draft.email}
@@ -181,6 +186,7 @@ export function OrganizationForm({
       <Input
         id="ngo-website"
         label="Site oficial"
+        placeholder="https://www.exemplo.org"
         type="url"
         value={draft.website}
         onChange={(event) =>
@@ -190,6 +196,7 @@ export function OrganizationForm({
       <Input
         id="ngo-city"
         label="Cidade"
+        placeholder="Ex.: Recife"
         required
         maxLength={100}
         value={draft.city}

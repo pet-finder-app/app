@@ -220,6 +220,7 @@ export function OrganizationProfileSections({
         <Input
           id="ngo-slug"
           label="Endereço da ONG (apelido)"
+          placeholder="Ex.: amigos-dos-bichos"
           hint="Letras minúsculas, números e hífens. Ex.: amigos-dos-bichos."
           maxLength={PROFILE_LIMITS.slug}
           autoCapitalize="none"
@@ -268,6 +269,7 @@ export function OrganizationProfileSections({
         <Input
           id="ngo-capacity"
           label="Capacidade de acolhimento (animais)"
+          placeholder="Ex.: 30"
           type="number"
           inputMode="numeric"
           min={0}
@@ -281,6 +283,7 @@ export function OrganizationProfileSections({
         <Textarea
           id="ngo-service-areas"
           label="Áreas de atuação"
+          placeholder="Ex.: Recife"
           hint={`Uma cidade ou região por linha, até ${PROFILE_LIMITS.serviceAreas}.`}
           value={publicDraft.serviceAreas}
           onChange={(event) =>
@@ -290,6 +293,7 @@ export function OrganizationProfileSections({
         <Textarea
           id="ngo-adoption-policy"
           label="Política de adoção"
+          placeholder="Descreva os requisitos e etapas para adotar"
           maxLength={PROFILE_LIMITS.adoptionPolicy}
           value={publicDraft.adoptionPolicy}
           onChange={(event) =>
@@ -310,6 +314,7 @@ export function OrganizationProfileSections({
         <Input
           id="ngo-representative-name"
           label="Nome do representante legal"
+          placeholder="Ex.: Maria da Silva"
           maxLength={PROFILE_LIMITS.representativeName}
           value={privateDraft.representativeName}
           onChange={(event) =>
@@ -338,6 +343,7 @@ export function OrganizationProfileSections({
         <Input
           id="ngo-representative-email"
           label="E-mail do representante"
+          placeholder="nome@exemplo.com"
           type="email"
           value={privateDraft.representativeEmail}
           onChange={(event) =>

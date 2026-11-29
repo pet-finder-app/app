@@ -171,6 +171,7 @@ function PaymentDetailsFields({
         <Input
           id="payment-pix-key"
           label="Chave PIX"
+          placeholder="CPF, CNPJ, e-mail, telefone ou chave aleatória"
           required
           maxLength={200}
           value={draft.pixKey}
@@ -183,6 +184,7 @@ function PaymentDetailsFields({
           <Input
             id="payment-bank-name"
             label="Banco"
+            placeholder="Ex.: Banco do Brasil"
             required
             maxLength={120}
             value={draft.bankName}
@@ -193,6 +195,7 @@ function PaymentDetailsFields({
           <Input
             id="payment-bank-branch"
             label="Agência"
+            placeholder="Ex.: 1234-5"
             required
             maxLength={30}
             value={draft.bankBranch}
@@ -203,6 +206,7 @@ function PaymentDetailsFields({
           <Input
             id="payment-bank-account"
             label="Conta"
+            placeholder="Ex.: 12345-6"
             required
             maxLength={50}
             value={draft.bankAccount}
@@ -215,6 +219,7 @@ function PaymentDetailsFields({
       <Input
         id="payment-account-holder"
         label="Titular da conta"
+        placeholder="Nome que aparece na conta"
         required
         minLength={2}
         maxLength={200}
@@ -226,6 +231,7 @@ function PaymentDetailsFields({
       <Textarea
         id="payment-instructions"
         label="Instruções para quem for doar"
+        placeholder="Ex.: Envie o comprovante pelo chat após a transferência"
         required
         maxLength={3000}
         value={draft.instructions}

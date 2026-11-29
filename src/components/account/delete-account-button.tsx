@@ -65,6 +65,7 @@ export function DeleteAccountButton() {
               <PasswordInput
                 id="delete-account-password"
                 label="Senha atual"
+                placeholder="Digite sua senha"
                 autoComplete="current-password"
                 required
                 maxLength={72}

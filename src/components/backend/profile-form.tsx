@@ -276,6 +276,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-occupation"
           label="Profissão"
+          placeholder="Ex.: Professora"
           maxLength={PROFILE_LIMITS.occupation}
           value={profileDraft.occupation}
           onChange={(event) =>
@@ -285,6 +286,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Textarea
           id="profile-biography"
           label="Sobre você"
+          placeholder="Conte um pouco sobre você e sua rotina"
           maxLength={PROFILE_LIMITS.biography}
           value={profileDraft.biography}
           onChange={(event) =>
@@ -294,6 +296,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Textarea
           id="profile-social-links"
           label="Redes sociais"
+          placeholder="https://instagram.com/seu-perfil"
           hint={`Um endereço completo por linha (https://...), até ${PROFILE_LIMITS.socialLinks}.`}
           value={profileDraft.socialLinks}
           onChange={(event) =>
@@ -310,6 +313,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-postal-code"
           label="CEP"
+          placeholder="00000-000"
           inputMode="numeric"
           autoComplete="postal-code"
           maxLength={PROFILE_LIMITS.postalCode}
@@ -319,6 +323,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-street"
           label="Rua"
+          placeholder="Ex.: Rua das Flores"
           autoComplete="address-line1"
           maxLength={PROFILE_LIMITS.street}
           value={profileDraft.address.street}
@@ -327,6 +332,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-number"
           label="Número"
+          placeholder="Ex.: 123"
           maxLength={PROFILE_LIMITS.number}
           value={profileDraft.address.number}
           onChange={(event) => setAddress("number", event.target.value)}
@@ -334,6 +340,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-complement"
           label="Complemento"
+          placeholder="Ex.: Apto 45, bloco B"
           autoComplete="address-line2"
           maxLength={PROFILE_LIMITS.complement}
           value={profileDraft.address.complement}
@@ -342,6 +349,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Input
           id="profile-neighborhood"
           label="Bairro"
+          placeholder="Ex.: Centro"
           maxLength={PROFILE_LIMITS.neighborhood}
           value={profileDraft.address.neighborhood}
           onChange={(event) => setAddress("neighborhood", event.target.value)}
@@ -356,6 +364,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Textarea
           id="profile-housing"
           label="Moradia"
+          placeholder="Ex.: Casa com quintal, moro com mais duas pessoas"
           hint="Tipo de casa, espaço disponível, quem mora com você."
           maxLength={PROFILE_LIMITS.housing}
           value={profileDraft.housing}
@@ -366,6 +375,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <Textarea
           id="profile-preferences"
           label="Preferências de adoção"
+          placeholder="Ex.: Cães de porte pequeno"
           hint={`Uma preferência por linha, até ${PROFILE_LIMITS.preferences}. Ex.: cães de porte pequeno.`}
           value={profileDraft.preferences}
           onChange={(event) =>
@@ -516,6 +526,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             <Input
               id="profile-name"
               label="Nome completo"
+              placeholder="Ex.: Maria da Silva"
               value={draft.name}
               minLength={2}
               maxLength={120}
@@ -539,6 +550,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             <Input
               id="profile-city"
               label="Cidade"
+              placeholder="Ex.: São Paulo"
               value={draft.city}
               maxLength={100}
               onChange={(event) =>
