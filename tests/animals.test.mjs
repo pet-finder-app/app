@@ -321,3 +321,25 @@ test("the species filter round-trips through the feed URL", () => {
     /species=/,
   );
 });
+
+test("animal detail carries the viewer's own adoption request", async (t) => {
+  const { animalOptions } = await import("../src/lib/api/queries.ts");
+  const client = createQueryClient();
+  t.after(() => client.clear());
+  const responses = [{ id: "app-1", status: "withdrawn" }, null];
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({
+      animal,
+      images: [],
+      viewer_application: responses.shift(),
+    }),
+  );
+  const withdrawn = await client.fetchQuery(animalOptions(animal.id));
+  assert.deepEqual(withdrawn.viewerApplication, {
+    id: "app-1",
+    status: "withdrawn",
+  });
+  client.clear();
+  const none = await client.fetchQuery(animalOptions(animal.id));
+  assert.equal(none.viewerApplication, null);
+});

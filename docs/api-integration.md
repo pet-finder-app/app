@@ -88,7 +88,10 @@ upgrade support.
   idempotent likes, and DELETE to unlike or restore discovery visibility.
 - `/v1/applications...`: application creation/list/detail (filters: `status`,
   and `animal_id` for organizations), screening, decisions, adopter withdrawal,
-  and accessible conversation references after reload.
+  and accessible conversation references after reload. The pet page reads
+  `viewer_application` from `GET /v1/animals/{id}`: it links to an open,
+  rejected, cancelled or completed request, and offers a new one only when
+  there is none or the last one was withdrawn (Go returns 409 otherwise).
 - Collections return `page.total` across all pages; use `src/lib/api/pagination.ts`.
 - `/v1/conversations...`: paginated conversation lists, real-time messages over
   the Go WebSocket with `ws-ticket`, and older message pages using the exclusive

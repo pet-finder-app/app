@@ -38,6 +38,7 @@ import {
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent, type ReactNode } from "react";
+import { ApplicationStatusBadge } from "./application-status-badge";
 import { mediaHref } from "./labels";
 import { QueryStatus } from "./query-status";
 
@@ -116,8 +117,14 @@ export function AnimalDetail({
     Boolean(
       organizationId && animal.responsibleOrganizationId === organizationId,
     );
+  // Go allows a new request only after the viewer withdrew the previous one.
+  const viewerApplication = data.viewerApplication;
+  const hasOpenRequest =
+    viewerApplication !== null && viewerApplication.status !== "withdrawn";
   const canRequestAdoption =
-    animal.status === "available" && animal.submittedBy !== userId;
+    animal.status === "available" &&
+    animal.submittedBy !== userId &&
+    !hasOpenRequest;
 
   return (
     <>
@@ -265,6 +272,29 @@ export function AnimalDetail({
         </FormError>
       </div>
 
+      {viewerApplication && hasOpenRequest ? (
+        <section
+          aria-labelledby="adoption-request-title"
+          className="flex flex-col gap-3"
+        >
+          <h2 id="adoption-request-title" className="text-lg font-bold">
+            Seu pedido de adoção
+          </h2>
+          <div>
+            <ApplicationStatusBadge status={viewerApplication.status} />
+          </div>
+          <p className="text-sm text-neutral-600">
+            Você já enviou um pedido para {animal.name}. Só é possível enviar
+            outro se desistir deste.
+          </p>
+          <Link
+            href={`/adopter/adoptions/${viewerApplication.id}`}
+            className="self-start font-bold text-accent-tertiary underline underline-offset-2"
+          >
+            Ver meu pedido
+          </Link>
+        </section>
+      ) : null}
       {canRequestAdoption ? (
         <form
           onSubmit={handleRequestAdoption}
@@ -278,6 +308,11 @@ export function AnimalDetail({
             Adicione o animal aos favoritos antes de enviar seu pedido. A
             conversa será mediada pela ONG.
           </p>
+          {viewerApplication?.status === "withdrawn" ? (
+            <p className="text-sm text-neutral-600">
+              Você desistiu do pedido anterior e pode enviar um novo.
+            </p>
+          ) : null}
           <Textarea
             id="adoption-introduction"
             label="Apresente-se à ONG"

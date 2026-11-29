@@ -243,13 +243,37 @@ export const animalImageSchema = z
   }));
 export type AnimalImage = z.output<typeof animalImageSchema>;
 
-export const animalDetailResponseSchema = z.object({
-  animal: animalSchema,
-  images: z
-    .array(animalImageSchema)
-    .nullish()
-    .transform((value) => value ?? []),
+export const viewerApplicationSummarySchema = z.object({
+  id: z.string(),
+  status: z.enum([
+    "submitted",
+    "screening",
+    "more_information_requested",
+    "approved",
+    "rejected",
+    "withdrawn",
+    "completed",
+    "cancelled",
+  ]),
 });
+export type ViewerApplicationSummary = z.output<
+  typeof viewerApplicationSummarySchema
+>;
+
+export const animalDetailResponseSchema = z
+  .object({
+    animal: animalSchema,
+    images: z
+      .array(animalImageSchema)
+      .nullish()
+      .transform((value) => value ?? []),
+    viewer_application: viewerApplicationSummarySchema.nullable(),
+  })
+  .transform((value) => ({
+    animal: value["animal"],
+    images: value["images"],
+    viewerApplication: value["viewer_application"],
+  }));
 export type AnimalDetailResponse = z.output<typeof animalDetailResponseSchema>;
 
 export const animalHistoryRecordSchema = z
