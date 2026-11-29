@@ -5,8 +5,11 @@ import "./resolve-app.mjs";
 const { createQueryClient } = await import("../src/lib/api/query-client.ts");
 const { apiMutations } = await import("../src/lib/api/mutations.ts");
 const { queryKeys } = await import("../src/lib/api/keys.ts");
-const { reportQueueOptions, verificationHistoryOptions } =
-  await import("../src/lib/api/queries.ts");
+const {
+  reportQueueOptions,
+  verificationHistoryOptions,
+  verificationQueueOptions,
+} = await import("../src/lib/api/queries.ts");
 const execute = (client, options, input) =>
   client.getMutationCache().build(client, options).execute(input);
 
@@ -115,4 +118,26 @@ test("verification history carries document file details for applicants", async 
   assert.equal(own.filename, "rg.pdf");
   assert.equal(own.byteSize, 2048);
   assert.equal(external.byteSize, null);
+});
+
+test("verification queue asks Go for the chosen submission order", async (t) => {
+  const client = createQueryClient();
+  t.after(() => client.clear());
+  const requested = [];
+  t.mock.method(globalThis, "fetch", async (url) => {
+    requested.push(new URL(url, "http://app").searchParams);
+    return Response.json({
+      items: [],
+      page: { page: 1, page_size: 50, total: 0 },
+    });
+  });
+  await client.fetchQuery(verificationQueueOptions("submitted"));
+  await client.fetchQuery(verificationQueueOptions("submitted", "oldest"));
+  assert.deepEqual(
+    requested.map((params) => [params.get("status"), params.get("sort")]),
+    [
+      ["submitted", "newest"],
+      ["submitted", "oldest"],
+    ],
+  );
 });

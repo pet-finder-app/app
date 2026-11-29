@@ -39,8 +39,8 @@ export const queryKeys = {
   report: (id: string) => ["reports", "detail", id] as const,
   verification: (organizationId?: string) =>
     ["verification", organizationId ?? "me"] as const,
-  verificationQueue: (status: string, page: number) =>
-    ["verification", "queue", status, page] as const,
+  verificationQueue: (status: string, sort: string, page: number) =>
+    ["verification", "queue", status, sort, page] as const,
   verificationReview: (id: string) => ["verification", "review", id] as const,
   mediaFile: (href: string) => ["media", href] as const,
   location: ["location"],

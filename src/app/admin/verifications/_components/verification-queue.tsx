@@ -5,7 +5,7 @@ import { BottomSheet, Button, iconSize } from "@/components/ui";
 import { mutationKeys } from "@/lib/api/keys";
 import { verificationQueueOptions } from "@/lib/api/queries";
 import { useIsMutating, useQuery } from "@tanstack/react-query";
-import { ChevronRight } from "lucide-react";
+import { ArrowDownUp, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { useQueryStates } from "nuqs";
 import { snapshotPortrait } from "./profile-snapshot";
@@ -29,12 +29,12 @@ const FILTERS: { value: VerificationFilterStatus; label: string }[] = [
 ];
 
 export function VerificationQueue() {
-  const [{ status, review }, setParams] = useQueryStates(
+  const [{ status, sort, review }, setParams] = useQueryStates(
     verificationQueueParams,
   );
   const isReviewing =
     useIsMutating({ mutationKey: mutationKeys.verification("review") }) > 0;
-  const query = useQuery(verificationQueueOptions(status ?? ""));
+  const query = useQuery(verificationQueueOptions(status ?? "", sort));
   return (
     <>
       <div
@@ -60,6 +60,17 @@ export function VerificationQueue() {
           </Button>
         ))}
       </div>
+      <Button
+        variant="outline"
+        size="sm"
+        className="self-start"
+        onClick={() =>
+          void setParams({ sort: sort === "oldest" ? null : "oldest" })
+        }
+      >
+        <ArrowDownUp className={iconSize.sm} aria-hidden="true" />
+        {sort === "newest" ? "Mais recentes primeiro" : "Mais antigas primeiro"}
+      </Button>
       <QueryStatus query={query} />
       {query.data && query.data.items.length === 0 ? (
         <p>
@@ -74,6 +85,7 @@ export function VerificationQueue() {
             <Link
               href={serializeVerificationQueueParams("/admin/verifications", {
                 status,
+                sort,
                 review: item.verification.id,
               })}
               scroll={false}

@@ -317,11 +317,20 @@ export function verificationHistoryOptions(organizationId?: string) {
       ),
   });
 }
-export function verificationQueueOptions(status: string, page = 1) {
-  const params = new URLSearchParams({ page: String(page), page_size: "50" });
+/** Go's admin verification queue; `sort` orders by submission date. */
+export function verificationQueueOptions(
+  status: string,
+  sort: "newest" | "oldest" = "newest",
+  page = 1,
+) {
+  const params = new URLSearchParams({
+    page: String(page),
+    page_size: "50",
+    sort,
+  });
   if (status) params.set("status", status);
   return queryOptions({
-    queryKey: queryKeys.verificationQueue(status, page),
+    queryKey: queryKeys.verificationQueue(status, sort, page),
     queryFn: ({ signal }) =>
       requestData(
         backendPath(`/v1/verifications?${params}`),
