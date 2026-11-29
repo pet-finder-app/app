@@ -8,15 +8,20 @@ import { PostMediaCarousel } from "@/components/posts/post-media-carousel";
 import {
   Badge,
   Button,
+  cn,
   FormError,
+  iconSize,
   LinkButton,
   LoadingState,
   Textarea,
-  iconSize,
   type BadgeTone,
 } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
-import { animalOptions, organizationOptions } from "@/lib/api/queries";
+import {
+  animalOptions,
+  likedAnimalIdsOptions,
+  organizationOptions,
+} from "@/lib/api/queries";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
   ChevronRight,
@@ -59,6 +64,8 @@ export function AnimalDetail({
 }: AnimalDetailProps) {
   const query = useQuery(animalOptions(id));
   const like = useMutation(apiMutations.like());
+  const likedIds = useQuery(likedAnimalIdsOptions);
+  const isLiked = likedIds.data?.includes(id) ?? false;
   const application = useMutation(apiMutations.createApplication());
   const [introduction, setIntroduction] = useState("");
   const router = useRouter();
@@ -225,13 +232,14 @@ export function AnimalDetail({
               }
             />
           </Link>
-          <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex flex-wrap items-center justify-between gap-3">
             <FollowButton organizationId={organization.data.id} />
             <LinkButton
               href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
               variant="outline"
+              size="sm"
             >
-              <HandCoins className={iconSize.md} aria-hidden="true" />
+              <HandCoins className={iconSize.sm} aria-hidden="true" />
               Doar
             </LinkButton>
           </div>
@@ -242,13 +250,18 @@ export function AnimalDetail({
         <Button
           variant="outline"
           icon={Heart}
-          loading={like.isPending}
-          onClick={() => like.mutate({ type: "pet", id, onlyLike: true })}
+          aria-pressed={isLiked}
+          loading={like.isPending || likedIds.isPending}
+          onClick={() => like.mutate({ type: "pet", id, liked: isLiked })}
+          className={cn(
+            isLiked &&
+              "[&_svg]:fill-accent-tertiary [&_svg]:text-accent-tertiary",
+          )}
         >
-          Adicionar aos favoritos
+          {isLiked ? "Nos favoritos" : "Adicionar aos favoritos"}
         </Button>
         <FormError id="animal-like-error" collapsible>
-          {like.error?.message}
+          {like.error?.message ?? likedIds.error?.message}
         </FormError>
       </div>
 

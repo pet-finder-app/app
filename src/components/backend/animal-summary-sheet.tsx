@@ -63,7 +63,8 @@ export function AnimalSummarySheet({
         <QueryStatus query={query} hasPendingText={false} />
         {data ? (
           <>
-            <div className="-mx-4">
+            {/* The sheet's scroll area pads only 0.25rem; a wider bleed scrolls sideways. */}
+            <div className="-mx-1 overflow-hidden rounded-2xl">
               {photos.length ? (
                 <PostMediaCarousel
                   post={{ media: photos }}

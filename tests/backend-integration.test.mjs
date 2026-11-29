@@ -175,10 +175,13 @@ test("withdrawal sends a reason, refreshes workflows, and never retries a state 
   t.after(() => client.clear());
   const keys = [
     queryKeys.application(application.id),
-    queryKeys.conversations,
+    queryKeys.conversationList(),
+    queryKeys.conversationUnread,
     queryKeys.appointments,
   ];
   for (const key of keys) client.setQueryData(key, {});
+  const history = [...queryKeys.messages("c"), "history"];
+  client.setQueryData(history, {});
   let calls = 0;
   t.mock.method(globalThis, "fetch", async (url, options) => {
     calls++;
@@ -200,6 +203,8 @@ test("withdrawal sends a reason, refreshes workflows, and never retries a state 
   );
   for (const key of keys)
     assert.equal(client.getQueryState(key).isInvalidated, true);
+  // Workflow changes refresh lists and counts, never live message histories.
+  assert.equal(client.getQueryState(history).isInvalidated, false);
   await assert.rejects(
     execute(client, apiMutations.withdrawApplication(), input),
     { status: 409 },

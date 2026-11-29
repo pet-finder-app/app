@@ -63,7 +63,7 @@ export const communityKeys = {
       filter.audience,
       filter.organizationId ?? "all",
     ] as const,
-  conversationUnread: [...queryKeys.conversations, "unread"] as const,
+  conversationUnread: queryKeys.conversationUnread,
   readState: (conversationId: string) =>
     [...queryKeys.conversations, conversationId, "read-state"] as const,
 } as const;
@@ -195,6 +195,7 @@ export function notificationUnreadOptions(filter: NotificationFilter) {
         { signal },
       ),
     refetchInterval: UNREAD_POLL_MS,
+    refetchOnWindowFocus: false,
   });
 }
 
@@ -208,6 +209,7 @@ export function conversationUnreadOptions() {
         { signal },
       ),
     refetchInterval: UNREAD_POLL_MS,
+    refetchOnWindowFocus: false,
   });
 }
 

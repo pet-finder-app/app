@@ -13,7 +13,7 @@ export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   more_information_requested: "Mais informações necessárias",
   approved: "Aprovado",
   rejected: "Recusado",
-  withdrawn: "Desistência",
+  withdrawn: "Desistiu",
   completed: "Concluído",
   cancelled: "Cancelado",
 };

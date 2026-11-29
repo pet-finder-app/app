@@ -20,22 +20,40 @@ export type UnreadScope =
   | { kind: "personal" }
   | { kind: "organization"; organizationId: string | null };
 
+const scopeOrganizationId = (scope: UnreadScope) =>
+  scope.kind === "organization" ? scope.organizationId : undefined;
+
+/** Ready once an organization scope knows which organization it counts. */
+const isScopeReady = (scope: UnreadScope) =>
+  scope.kind === "personal" || Boolean(scope.organizationId);
+
 /**
- * Unread notification and message totals for navigation badges. Polls every
- * minute; failures leave the badge hidden rather than inventing counts.
+ * Unread notifications for the header bell. Polls every minute; failures
+ * leave the badge hidden rather than inventing counts.
  */
-export function useUnreadCounts(scope: UnreadScope = { kind: "personal" }) {
-  const client = useQueryClient();
-  const organizationId =
-    scope.kind === "organization" ? scope.organizationId : undefined;
-  const isReady = scope.kind === "personal" || Boolean(organizationId);
-  const notificationFilter: NotificationFilter = organizationId
+export function useUnreadNotifications(
+  scope: UnreadScope = { kind: "personal" },
+) {
+  const organizationId = scopeOrganizationId(scope);
+  const isReady = isScopeReady(scope);
+  const filter: NotificationFilter = organizationId
     ? { audience: "organization", organizationId }
     : { audience: "requester" };
   const notifications = useQuery({
-    ...notificationUnreadOptions(notificationFilter),
+    ...notificationUnreadOptions(filter),
     enabled: isReady,
   });
+  return isReady ? (notifications.data?.count ?? 0) : 0;
+}
+
+/**
+ * Unread messages for the tab bar badge, counting only the conversations this
+ * navigation lists. Polls every minute; failures leave the badge hidden.
+ */
+export function useUnreadMessages(scope: UnreadScope = { kind: "personal" }) {
+  const client = useQueryClient();
+  const organizationId = scopeOrganizationId(scope);
+  const isReady = isScopeReady(scope);
   const conversations = useQuery(conversationUnreadOptions());
   // IDs of the conversations this navigation lists, across all of Go's pages.
   const listed = useQuery({
@@ -55,19 +73,15 @@ export function useUnreadCounts(scope: UnreadScope = { kind: "personal" }) {
       }
     },
     refetchInterval: 60_000,
+    refetchOnWindowFocus: false,
   });
-  const messages =
-    conversations.data && listed.data
-      ? conversations.data.items.reduce(
-          (total, item) =>
-            listed.data.has(item.conversationId)
-              ? total + item.unreadCount
-              : total,
-          0,
-        )
-      : 0;
-  return {
-    notifications: isReady ? (notifications.data?.count ?? 0) : 0,
-    messages,
-  };
+  return conversations.data && listed.data
+    ? conversations.data.items.reduce(
+        (total, item) =>
+          listed.data.has(item.conversationId)
+            ? total + item.unreadCount
+            : total,
+        0,
+      )
+    : 0;
 }

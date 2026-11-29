@@ -78,11 +78,7 @@ type ConversationListProps = { organizationId?: string };
 export function ConversationList({ organizationId }: ConversationListProps) {
   const [page, setPage] = useState(1);
   const query = useQuery(conversationsOptions(organizationId, page));
-  // Refresh unread counts together with the conversation list.
-  const unread = useQuery({
-    ...conversationUnreadOptions(),
-    refetchInterval: 15_000,
-  });
+  const unread = useQuery(conversationUnreadOptions());
   const unreadById = new Map<string, number>(
     unread.data?.items.map(
       (item) => [item.conversationId, item.unreadCount] as const,

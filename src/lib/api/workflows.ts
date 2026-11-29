@@ -268,7 +268,8 @@ export function surrenderOptions(surrenderId: string) {
 const applicationMeta: ApiMutationMeta = {
   invalidates: [
     queryKeys.applications,
-    queryKeys.conversations,
+    queryKeys.conversationLists,
+    queryKeys.conversationUnread,
     queryKeys.animals,
     queryKeys.appointments,
   ],

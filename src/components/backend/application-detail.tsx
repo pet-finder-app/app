@@ -1,11 +1,13 @@
 "use client";
 import {
+  BottomSheet,
   Button,
   Checkbox,
   FormError,
   LinkButton,
   Textarea,
   iconSize,
+  type BottomSheetHandle,
   type ButtonVariant,
 } from "@/components/ui";
 import {
@@ -39,10 +41,11 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import Image from "next/image";
-import { useState, type FormEvent, type ReactNode } from "react";
+import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AdopterProfileSheet,
   decodeScreeningAnswers,
+  type ScreeningAnswers,
 } from "./adopter-profile-sheet";
 import { AnimalSummarySheet } from "./animal-summary-sheet";
 import { ApplicationStatusBadge } from "./application-status-badge";
@@ -52,29 +55,46 @@ import { PersonAvatar } from "./person-avatar";
 import { QueryStatus } from "./query-status";
 import { VerifiedBadge } from "./verified-badge";
 
-function ScreeningForm({ id }: { id: string }) {
+type ScreeningFormProps = {
+  id: string;
+  /** Answers already sent; the form edits them instead of starting empty. */
+  initial?: ScreeningAnswers | null;
+  /** Inside a sheet, whose title replaces the form heading. */
+  isInSheet?: boolean;
+  onSaved?: () => void;
+};
+
+function ScreeningForm({
+  id,
+  initial,
+  isInSheet = false,
+  onSaved,
+}: ScreeningFormProps) {
   const mutation = useMutation(apiMutations.screening());
   const [draft, setDraft] = useState<ScreeningInput>({
-    housing: "",
-    household: "",
-    experience: "",
-    carePlan: "",
-    hasOtherAnimals: false,
-    acceptsFollowUp: false,
+    housing: initial?.housing ?? "",
+    household: initial?.household ?? "",
+    experience: initial?.experience ?? "",
+    carePlan: initial?.care_plan ?? "",
+    hasOtherAnimals: initial?.has_other_animals ?? false,
+    acceptsFollowUp: initial?.accepts_follow_up ?? false,
   });
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!mutation.isPending) mutation.mutate({ id, answers: draft });
+    if (!mutation.isPending)
+      mutation.mutate({ id, answers: draft }, { onSuccess: onSaved });
   }
   return (
     <form onSubmit={submit} className="flex flex-col gap-3">
-      <h2 className="flex items-center gap-2 text-lg font-bold">
-        <ClipboardList
-          className="size-5 text-accent-tertiary"
-          aria-hidden="true"
-        />
-        Triagem para adoção
-      </h2>
+      {isInSheet ? null : (
+        <h2 className="flex items-center gap-2 text-lg font-bold">
+          <ClipboardList
+            className="size-5 text-accent-tertiary"
+            aria-hidden="true"
+          />
+          Triagem para adoção
+        </h2>
+      )}
       <Textarea
         id="screening-housing"
         label="Moradia"
@@ -134,9 +154,11 @@ function ScreeningForm({ id }: { id: string }) {
       />
       <FormError id="screening-error">{mutation.error?.message}</FormError>
       <Button type="submit" icon={Send} loading={mutation.isPending}>
-        Enviar respostas
+        {initial ? "Salvar respostas" : "Enviar respostas"}
       </Button>
-      {mutation.isSuccess ? <p role="status">Respostas enviadas.</p> : null}
+      {mutation.isSuccess && !onSaved ? (
+        <p role="status">Respostas enviadas.</p>
+      ) : null}
     </form>
   );
 }
@@ -255,7 +277,10 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
   const withdrawal = useMutation(apiMutations.withdrawApplication());
   const [reason, setReason] = useState("");
   const [withdrawalReason, setWithdrawalReason] = useState("");
-  const [openSheet, setOpenSheet] = useState<"animal" | "adopter" | null>(null);
+  const [openSheet, setOpenSheet] = useState<
+    "animal" | "adopter" | "screening" | null
+  >(null);
+  const screeningSheet = useRef<BottomSheetHandle>(null);
   const data = query.data;
   const isApplicant = data?.application.adopterId === userId;
   const canManage =
@@ -264,6 +289,11 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
   const answers = data?.screening
     ? decodeScreeningAnswers(data.screening.answers)
     : null;
+  const canEditScreening =
+    isApplicant &&
+    ["submitted", "screening", "more_information_requested"].includes(
+      data?.application.status ?? "",
+    );
   return (
     <>
       <QueryStatus query={query} />
@@ -353,7 +383,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
           ) : null}
           {data.screening && !answers ? (
             <p role="alert">Não foi possível ler as respostas anteriores.</p>
-          ) : isApplicant && answers ? (
+          ) : isApplicant && answers && !canEditScreening ? (
             <section className="flex flex-col gap-2">
               <h2 className="flex items-center gap-2 text-base font-bold">
                 <ClipboardList
@@ -386,11 +416,42 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               onClose={() => setOpenSheet(null)}
             />
           ) : null}
-          {isApplicant &&
-          ["submitted", "screening", "more_information_requested"].includes(
-            data.application.status,
-          ) ? (
+          {canEditScreening && answers ? (
+            <div className="overflow-hidden rounded-2xl border border-border-light">
+              <SummaryRow
+                onClick={() => setOpenSheet("screening")}
+                media={
+                  <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary">
+                    <ClipboardList
+                      className="size-5 text-accent-tertiary"
+                      aria-hidden="true"
+                    />
+                  </span>
+                }
+                title="Editar triagem"
+                description={
+                  data.screening?.submittedAt
+                    ? `Respondida em ${dateFormat.format(new Date(data.screening.submittedAt))}`
+                    : "Revise suas respostas"
+                }
+              />
+            </div>
+          ) : canEditScreening ? (
             <ScreeningForm id={id} />
+          ) : null}
+          {openSheet === "screening" && canEditScreening && answers ? (
+            <BottomSheet
+              ref={screeningSheet}
+              title="Editar triagem"
+              onClose={() => setOpenSheet(null)}
+            >
+              <ScreeningForm
+                id={id}
+                initial={answers}
+                isInSheet
+                onSaved={() => screeningSheet.current?.close()}
+              />
+            </BottomSheet>
           ) : null}
           {!isApplicant &&
           ["submitted", "screening", "more_information_requested"].includes(

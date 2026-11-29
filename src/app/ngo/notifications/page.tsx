@@ -7,7 +7,7 @@ export default async function Page() {
   await getCurrentUser();
   const organization = await getCurrentOrganization();
   return (
-    <BackendShell title="Notificações" organization>
+    <BackendShell title="Notificações" organization backHref="/ngo/dashboard">
       {organization ? (
         <NotificationList
           filter={{ audience: "organization", organizationId: organization.id }}

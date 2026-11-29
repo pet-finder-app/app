@@ -1,7 +1,7 @@
 "use client";
 
 import { ProfileTabIcon } from "@/components/account/profile-tab-icon";
-import { useUnreadCounts } from "@/components/community/use-unread-counts";
+import { useUnreadMessages } from "@/components/community/use-unread-counts";
 import {
   NavigationTabLink,
   type NavigationTab,
@@ -35,9 +35,9 @@ const TABS: NavigationTab[] = [
 /** Fixed adopter navigation for feed, favorites, conversations, and profile. */
 export function AdopterTabBar() {
   const pathname = usePathname();
-  const unread = useUnreadCounts();
+  const unreadMessages = useUnreadMessages();
   const badgeCount: Record<string, number> = {
-    "/adopter/conversations": unread.messages,
+    "/adopter/conversations": unreadMessages,
   };
 
   return (

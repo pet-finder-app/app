@@ -157,7 +157,16 @@ export function useChatSocket(conversationId: string) {
         if (socketRef.current === socket) socketRef.current = null;
         failPending();
         if (disposed) return;
-        void client.invalidateQueries({ queryKey: queryKeys.conversations });
+        // Only this thread: its history (REST polling takes over until it
+        // reopens) and its header summary, in case Go closed the conversation.
+        void client.invalidateQueries({
+          queryKey: queryKeys.messages(conversationId),
+        });
+        void client.invalidateQueries({
+          queryKey: queryKeys.conversationLists,
+          predicate: ({ queryKey }) =>
+            queryKey.includes("summary") && queryKey.includes(conversationId),
+        });
         // An expired access token reconnects at once through a refreshed session.
         attempt = event.code === TOKEN_EXPIRED ? 0 : attempt + 1;
         scheduleReconnect(

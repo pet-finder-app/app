@@ -313,7 +313,7 @@ export const animalMutations = {
   startConversation: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("start-conversation"),
-      meta: { invalidates: [queryKeys.conversations] },
+      meta: { invalidates: [queryKeys.conversationLists] },
       mutationFn: (input: { id: string; userId: string }) =>
         withConflictMessage(
           requestData(

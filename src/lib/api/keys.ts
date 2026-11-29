@@ -18,13 +18,17 @@ export const queryKeys = {
   preferences: ["preferences"],
   preference: (value: string, page: number) =>
     ["preferences", value, page] as const,
+  likedAnimalIds: ["preferences", "liked", "ids"],
   applications: ["applications"],
   application: (id: string) => ["applications", "detail", id] as const,
   applicationList: (organizationId?: string) =>
     ["applications", "list", organizationId ?? "me"] as const,
   conversations: ["conversations"],
+  /** Every conversation list, summary and id walk, without message histories. */
+  conversationLists: ["conversations", "list"],
   conversationList: (organizationId?: string) =>
     ["conversations", "list", organizationId ?? "me"] as const,
+  conversationUnread: ["conversations", "unread"],
   messages: (id: string) => ["conversations", id, "messages"] as const,
   appointments: ["appointments"],
   applicationAppointments: (id: string) =>

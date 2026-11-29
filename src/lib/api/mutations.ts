@@ -35,7 +35,8 @@ const feedMeta: ApiMutationMeta = {
 const workflowMeta: ApiMutationMeta = {
   invalidates: [
     queryKeys.applications,
-    queryKeys.conversations,
+    queryKeys.conversationLists,
+    queryKeys.conversationUnread,
     queryKeys.animals,
     queryKeys.appointments,
   ],
@@ -600,7 +601,8 @@ export const apiMutations = {
   sendMessage: () =>
     mutationOptions({
       mutationKey: mutationKeys.message,
-      meta: { invalidates: [queryKeys.conversations] },
+      // The thread adds the sent message itself; lists refresh their preview.
+      meta: { invalidates: [queryKeys.conversationLists] },
       mutationFn: sendMessageRequest,
     }),
   createAppointment: () =>

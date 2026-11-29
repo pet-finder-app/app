@@ -5,7 +5,7 @@ import { getCurrentUser } from "@/lib/backend/server";
 export default async function Page() {
   await getCurrentUser();
   return (
-    <BackendShell title="Notificações">
+    <BackendShell title="Notificações" backHref="/">
       <NotificationList filter={{ audience: "requester" }} />
     </BackendShell>
   );

@@ -135,12 +135,12 @@ export function AnimalAttributesList({ animal }: AnimalAttributesListProps) {
           key={label}
           className={
             isWide
-              ? "col-span-2 flex items-start gap-3 rounded-2xl bg-secondary p-3"
-              : "flex items-start gap-3 rounded-2xl bg-secondary p-3"
+              ? "col-span-2 flex items-center gap-3 rounded-2xl bg-secondary p-3"
+              : "flex items-center gap-3 rounded-2xl bg-secondary p-3"
           }
         >
           <Icon
-            className="mt-0.5 size-5 shrink-0 text-accent-tertiary"
+            className="size-5 shrink-0 text-accent-tertiary"
             aria-hidden="true"
           />
           <div className="min-w-0">

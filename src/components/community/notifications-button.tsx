@@ -1,6 +1,6 @@
 "use client";
 
-import { useUnreadCounts } from "@/components/community/use-unread-counts";
+import { useUnreadNotifications } from "@/components/community/use-unread-counts";
 import { NavigationTabIcon } from "@/components/navigation/navigation-tab-icon";
 import { cn } from "@/components/ui";
 import { sessionOptions } from "@/lib/api/queries";
@@ -22,7 +22,7 @@ export function NotificationsButton({ href }: NotificationsButtonProps) {
   const pathname = usePathname();
   const isOrganization = href === "/ngo/notifications";
   const session = useQuery({ ...sessionOptions, enabled: isOrganization });
-  const { notifications } = useUnreadCounts(
+  const notifications = useUnreadNotifications(
     isOrganization
       ? {
           kind: "organization",

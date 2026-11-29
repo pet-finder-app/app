@@ -1,6 +1,6 @@
 "use client";
 
-import { useUnreadCounts } from "@/components/community/use-unread-counts";
+import { useUnreadMessages } from "@/components/community/use-unread-counts";
 import feedbackStyles from "@/components/navigation/navigation-feedback.module.css";
 import {
   NavigationTabLink,
@@ -67,7 +67,7 @@ export function NgoTabBar() {
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const createPressFeedback = usePressFeedback();
   const session = useQuery(sessionOptions);
-  const unread = useUnreadCounts({
+  const unreadMessages = useUnreadMessages({
     kind: "organization",
     organizationId: session.data?.organization?.id ?? null,
   });
@@ -76,7 +76,7 @@ export function NgoTabBar() {
     session.data?.organization?.verificationStatus === "verified";
 
   const badgeCount: Record<string, number> = {
-    "/ngo/messages": unread.messages,
+    "/ngo/messages": unreadMessages,
   };
 
   return (

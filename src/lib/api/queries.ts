@@ -27,7 +27,7 @@ import { infiniteQueryOptions, queryOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { ApiError, requestBlob, requestData } from "./client";
 import { queryKeys } from "./keys";
-import { nextPageParam } from "./pagination";
+import { hasNextPage, nextPageParam } from "./pagination";
 
 export const backendPath = (path: string) => `/api/backend${path}`;
 export const sessionOptions = queryOptions({
@@ -70,6 +70,22 @@ export function preferencesOptions(
       ),
   });
 }
+/** Ids of every animal the viewer liked; Go's animal detail omits the preference. */
+export const likedAnimalIdsOptions = queryOptions({
+  queryKey: queryKeys.likedAnimalIds,
+  queryFn: async ({ signal }) => {
+    const ids: string[] = [];
+    for (let page = 1; ; page++) {
+      const result = await requestData(
+        backendPath(`/v1/preferences?value=liked&page=${page}&page_size=100`),
+        collectionResponseListPreferredAnimalsRowSchema,
+        { signal },
+      );
+      ids.push(...result.items.map((animal) => animal.id));
+      if (!hasNextPage(result.page)) return ids;
+    }
+  },
+});
 export function organizationsOptions(page = 1) {
   return queryOptions({
     queryKey: [...queryKeys.organizations, "list", page],
@@ -207,6 +223,7 @@ export function conversationsOptions(organizationId?: string, page = 1) {
       );
     },
     refetchInterval: 15_000,
+    refetchOnWindowFocus: false,
   });
 }
 /** Poll only while the real-time channel is unavailable. */
@@ -229,6 +246,8 @@ export function messageHistoryOptions(id: string, isLive = false) {
       last.items.length === 100 ? last.items.at(-1)?.id : undefined,
     staleTime: 0,
     refetchInterval: isLive ? false : 4_000,
+    // The socket (or the 4s poll) keeps it current; reopening refills gaps.
+    refetchOnWindowFocus: false,
   });
 }
 export function applicationAppointmentsOptions(id: string) {

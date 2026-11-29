@@ -1,11 +1,13 @@
 "use client";
 
+import { profileIdentity } from "@/components/community/organization-identity";
 import { NgoPostHeader } from "@/components/ngo/ngo-post-header";
 import { cn, TextLink } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
+import { organizationOptions } from "@/lib/api/queries";
 import { PET_STATUS_LABEL, type Pet } from "@/lib/pet";
 import type { Post } from "@/lib/post";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Heart } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
@@ -43,6 +45,14 @@ export function FeedPost({
   const { post, pet, ngo } = item;
   const router = useRouter();
   const likeMutation = useMutation(apiMutations.like());
+  // Go's animal rows carry no logo; read it from the (shared, cached) profile.
+  const organization = useQuery({
+    ...organizationOptions(item.organizationId ?? ""),
+    enabled: !ngo.logoUrl && Boolean(item.organizationId),
+  });
+  const logoUrl =
+    ngo.logoUrl ??
+    (organization.data ? profileIdentity(organization.data).logoUrl : null);
   const isLiked = item.liked;
   const isLiking = likeMutation.isPending;
   const [likeAnimation, setLikeAnimation] = useState(0);
@@ -95,7 +105,7 @@ export function FeedPost({
           compact
           name={ngo.name}
           nickname={ngo.nickname}
-          logoUrl={ngo.logoUrl}
+          logoUrl={logoUrl}
           href={
             item.organizationId
               ? `/organizations/${encodeURIComponent(item.organizationId)}`

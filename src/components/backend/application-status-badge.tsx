@@ -4,7 +4,7 @@ import {
   Check,
   CircleHelp,
   ClipboardList,
-  LogOut,
+  HeartCrack,
   MessageCircleQuestion,
   PartyPopper,
   Send,
@@ -18,7 +18,7 @@ const STATUS_BADGES: Record<string, { tone: BadgeTone; icon: LucideIcon }> = {
   more_information_requested: { tone: "warning", icon: MessageCircleQuestion },
   approved: { tone: "success", icon: Check },
   rejected: { tone: "danger", icon: Ban },
-  withdrawn: { tone: "outline", icon: LogOut },
+  withdrawn: { tone: "danger", icon: HeartCrack },
   completed: { tone: "success", icon: PartyPopper },
   cancelled: { tone: "danger", icon: Ban },
 };

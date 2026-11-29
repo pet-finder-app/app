@@ -10,7 +10,11 @@ export default async function Page({
   const user = await getCurrentUser();
   const organization = await getCurrentOrganization();
   return (
-    <BackendShell title="Editar animal" organization={Boolean(organization)}>
+    <BackendShell
+      title="Editar animal"
+      organization={Boolean(organization)}
+      backHref="/ngo/pets"
+    >
       <AnimalForm id={id} user={user} organization={organization} />
     </BackendShell>
   );
