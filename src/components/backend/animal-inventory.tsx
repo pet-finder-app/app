@@ -1,18 +1,22 @@
 "use client";
 
 import { LIFECYCLE_STATUS_LABELS } from "@/components/animals/animal-labels";
+import { AnimalThumbnail } from "@/components/animals/animal-thumbnail";
 import {
   canReassignOrganization,
   ReassignOrganizationSheet,
 } from "@/components/animals/reassign-organization-sheet";
-import { Badge, Button, LinkButton, Select } from "@/components/ui";
+import { Badge, Button, iconSize, LinkButton, Select } from "@/components/ui";
 import { animalQueries, INVENTORY_STATUSES } from "@/lib/api/animals";
 import { queryKeys } from "@/lib/api/keys";
 import { nextPageParam } from "@/lib/api/pagination";
 import type { Animal } from "@/lib/backend/contracts";
 import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
+import { Pencil } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { z } from "zod";
+import { AnimalSummarySheet } from "./animal-summary-sheet";
 import { QueryStatus } from "./query-status";
 
 const statusSchema = z.enum(["all", ...INVENTORY_STATUSES]);
@@ -29,6 +33,7 @@ export function AnimalInventory({
   const client = useQueryClient();
   const [status, setStatus] = useState<z.output<typeof statusSchema>>("all");
   const [reassigning, setReassigning] = useState<Animal | null>(null);
+  const [previewing, setPreviewing] = useState<Animal | null>(null);
   const filter = status === "all" ? undefined : status;
   const query = useInfiniteQuery({
     queryKey: [...queryKeys.inventory(organizationId, filter), "pages"],
@@ -76,31 +81,51 @@ export function AnimalInventory({
             key={animal.id}
             className="flex min-w-0 flex-col gap-2 border-b border-border-light pb-4"
           >
-            <h2 className="text-lg font-bold break-words">{animal.name}</h2>
-            <p>
-              <Badge tone={animal.status === "archived" ? "outline" : "info"}>
-                {LIFECYCLE_STATUS_LABELS[animal.status] ??
-                  "Situação não informada"}
-              </Badge>
-            </p>
-            <p>
-              {animal.city} · {animal.stateCode}
-            </p>
+            <div className="flex items-start gap-3">
+              <AnimalThumbnail
+                animalId={animal.id}
+                className="size-14 rounded-full"
+                sizes="56px"
+              />
+              <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
+                <h2 className="text-lg font-bold break-words">{animal.name}</h2>
+                <Badge tone={animal.status === "archived" ? "outline" : "info"}>
+                  {LIFECYCLE_STATUS_LABELS[animal.status] ??
+                    "Situação não informada"}
+                </Badge>
+                <p className="text-sm text-neutral-600">
+                  {animal.city} · {animal.stateCode}
+                </p>
+              </div>
+              {animal.status === "archived" ? null : (
+                <Link
+                  href={`/ngo/pets/${animal.id}/edit`}
+                  aria-label={`Editar ${animal.name}`}
+                  className="grid size-11 shrink-0 place-items-center rounded-full border border-stone-300 bg-white text-neutral-900 hover:bg-neutral-50 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                >
+                  <Pencil className={iconSize.md} aria-hidden="true" />
+                </Link>
+              )}
+            </div>
             {animal.organizationReviewNotes ? (
               <p>Resposta da ONG: {animal.organizationReviewNotes}</p>
             ) : null}
             <div className="flex flex-wrap gap-2">
-              <LinkButton variant="outline" href={`/pets/${animal.id}`}>
-                Ver animal
-              </LinkButton>
-              <LinkButton
+              <Button
                 variant="outline"
-                href={`/ngo/pets/${animal.id}/edit`}
+                aria-haspopup="dialog"
+                onClick={() => setPreviewing(animal)}
               >
-                {animal.status === "archived"
-                  ? "Ver histórico"
-                  : "Editar animal"}
-              </LinkButton>
+                Ver animal
+              </Button>
+              {animal.status === "archived" ? (
+                <LinkButton
+                  variant="outline"
+                  href={`/ngo/pets/${animal.id}/edit`}
+                >
+                  Ver histórico
+                </LinkButton>
+              ) : null}
               {organizationId ? (
                 <LinkButton
                   variant="outline"
@@ -128,6 +153,13 @@ export function AnimalInventory({
         >
           Carregar mais animais
         </Button>
+      ) : null}
+      {previewing ? (
+        <AnimalSummarySheet
+          animalId={previewing.id}
+          animalName={previewing.name}
+          onClose={() => setPreviewing(null)}
+        />
       ) : null}
       {reassigning ? (
         <ReassignOrganizationSheet

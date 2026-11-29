@@ -1,4 +1,5 @@
 "use client";
+import { AnimalThumbnail } from "@/components/animals/animal-thumbnail";
 import {
   BottomSheet,
   Button,
@@ -17,7 +18,7 @@ import {
 import { FollowupPanel } from "@/components/workflows/followup-panel";
 import { ReasonSheet } from "@/components/workflows/reason-sheet";
 import { apiMutations, type ScreeningInput } from "@/lib/api/mutations";
-import { animalOptions, applicationOptions } from "@/lib/api/queries";
+import { applicationOptions } from "@/lib/api/queries";
 import { workflowMutations } from "@/lib/api/workflows";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import {
@@ -34,13 +35,11 @@ import {
   MessageCircle,
   MessageCircleQuestion,
   MessageSquareQuote,
-  PawPrint,
   Send,
   Undo2,
   X,
   type LucideIcon,
 } from "lucide-react";
-import Image from "next/image";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AdopterProfileSheet,
@@ -50,7 +49,7 @@ import {
 import { AnimalSummarySheet } from "./animal-summary-sheet";
 import { ApplicationStatusBadge } from "./application-status-badge";
 import { AppointmentPanel } from "./appointment-panel";
-import { APPLICATION_STATUS_LABELS, formatDate, mediaHref } from "./labels";
+import { APPLICATION_STATUS_LABELS, formatDate } from "./labels";
 import { PersonAvatar } from "./person-avatar";
 import { QueryStatus } from "./query-status";
 import { VerifiedBadge } from "./verified-badge";
@@ -206,31 +205,6 @@ function SummaryRow({ onClick, media, title, description }: SummaryRowProps) {
         aria-hidden="true"
       />
     </button>
-  );
-}
-
-function AnimalThumbnail({ animalId }: { animalId: string }) {
-  const detail = useQuery(animalOptions(animalId));
-  const image = detail.data?.images.find(
-    (item) =>
-      item.moderationStatus === "approved" &&
-      /^https?:\/\//.test(item.storageKey),
-  );
-  return (
-    <span className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-secondary text-neutral-400">
-      {image ? (
-        <Image
-          unoptimized
-          src={mediaHref(image.storageKey)}
-          alt=""
-          fill
-          sizes="48px"
-          className="object-cover"
-        />
-      ) : (
-        <PawPrint className="size-5" aria-hidden="true" />
-      )}
-    </span>
   );
 }
 
