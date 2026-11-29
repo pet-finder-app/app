@@ -217,6 +217,21 @@ test("messages create no notifications, so the cursor leaves them alone", async 
   );
 });
 
+const noDetails = {
+  previous_status: null,
+  reason: null,
+  amount_cents: null,
+  appointment_kind: null,
+  starts_at: null,
+  previous_starts_at: null,
+  timezone: null,
+  location_name: null,
+  due_at: null,
+  surrender_kind: null,
+  excerpt: null,
+  verification_target: null,
+};
+
 test("notification lists send Go's audience and organization filters", async (t) => {
   const client = createQueryClient();
   t.after(() => client.clear());
@@ -241,6 +256,9 @@ test("notification lists send Go's audience and organization filters", async (t)
             slug: "patas",
             logo_url: "",
           },
+          animal: null,
+          person: { id: "u1", name: "Ana", avatar_url: "" },
+          details: { ...noDetails, amount_cents: 2500 },
           created_at: "2026-11-28T12:00:00Z",
           read_at: null,
         },
@@ -254,20 +272,50 @@ test("notification lists send Go's audience and organization filters", async (t)
           application_id: null,
           audience: "requester",
           organization: null,
+          animal: null,
+          person: null,
+          details: { ...noDetails, verification_target: "personal" },
+          created_at: "2026-11-28T12:00:00Z",
+          read_at: null,
+        },
+        {
+          id: "n3",
+          kind: "application",
+          subject_id: "a1",
+          event: "approved",
+          title: "Pedido de adoção aprovado",
+          body: "Seu pedido para adotar Rex foi aprovado por Patas.",
+          application_id: "a1",
+          audience: "requester",
+          organization: null,
+          animal: {
+            id: "an1",
+            name: "Rex",
+            species: "dog",
+            photo_url: "http://localhost:8080/v1/media/m1",
+          },
+          person: { id: "u1", name: "Ana", avatar_url: "" },
+          details: { ...noDetails, previous_status: "under_review" },
           created_at: "2026-11-28T12:00:00Z",
           read_at: null,
         },
       ],
-      page: { page: 1, page_size: 20, total: 2 },
+      page: { page: 1, page_size: 20, total: 3 },
     });
   });
   const personal = await client.fetchInfiniteQuery(
     notificationsOptions({ audience: "requester" }),
   );
-  const [donation, verification] = personal.pages[0].items;
+  const [donation, verification, application] = personal.pages[0].items;
   assert.equal(donation.title, "Doação confirmada");
   assert.equal(donation.organization.displayName, "Patas");
+  assert.equal(donation.details.amountCents, 2500);
   assert.equal(verification.organization, null);
+  assert.equal(verification.animal, null);
+  assert.equal(verification.details.verificationTarget, "personal");
+  assert.equal(application.animal.name, "Rex");
+  assert.equal(application.person.avatarUrl, "");
+  assert.equal(application.details.previousStatus, "under_review");
   const unread = await client.fetchQuery(
     notificationUnreadOptions({
       audience: "organization",

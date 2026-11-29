@@ -110,7 +110,8 @@ workflows. Do not implement missing backend features in Next.js.
 - NGO posts, likes, follows, the following feed and notifications use Go's
   community routes; notification links come from `audience` and
   `application_id`, never from guessing the viewer's role. Show Go's `title`,
-  `body` and `organization` as given; do not compose notification text in the
+  `body`, `organization`, `animal`, `person` and `details` as given; do not
+  compose notification text in the
   app. `/adopter/notifications` lists `audience=requester` and
   `/ngo/notifications` the selected NGO's (`audience=organization` plus
   `organization_id`); bells and mark-all-read use the same filter. Messages

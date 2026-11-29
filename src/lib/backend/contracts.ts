@@ -404,6 +404,21 @@ export const animalStatusRequestSchema = z.object({
 });
 export type AnimalStatusRequest = z.output<typeof animalStatusRequestSchema>;
 
+export const animalSummarySchema = z
+  .object({
+    id: z.string(),
+    name: z.string(),
+    photo_url: z.string(),
+    species: z.enum(["dog", "cat", "other"]),
+  })
+  .transform((value) => ({
+    id: value["id"],
+    name: value["name"],
+    photoUrl: value["photo_url"],
+    species: value["species"],
+  }));
+export type AnimalSummary = z.output<typeof animalSummarySchema>;
+
 export const applicationCreatedResponseSchema = z
   .object({
     application: adoptionApplicationSchema,
@@ -1587,6 +1602,37 @@ export type CollectionResponseMessage = z.output<
   typeof collectionResponseMessageSchema
 >;
 
+export const notificationDetailsSchema = z
+  .object({
+    amount_cents: z.number().nullable(),
+    appointment_kind: z.string().nullable(),
+    due_at: z.string().nullable(),
+    excerpt: z.string().nullable(),
+    location_name: z.string().nullable(),
+    previous_starts_at: z.string().nullable(),
+    previous_status: z.string().nullable(),
+    reason: z.string().nullable(),
+    starts_at: z.string().nullable(),
+    surrender_kind: z.string().nullable(),
+    timezone: z.string().nullable(),
+    verification_target: z.string().nullable(),
+  })
+  .transform((value) => ({
+    amountCents: value["amount_cents"],
+    appointmentKind: value["appointment_kind"],
+    dueAt: value["due_at"],
+    excerpt: value["excerpt"],
+    locationName: value["location_name"],
+    previousStartsAt: value["previous_starts_at"],
+    previousStatus: value["previous_status"],
+    reason: value["reason"],
+    startsAt: value["starts_at"],
+    surrenderKind: value["surrender_kind"],
+    timezone: value["timezone"],
+    verificationTarget: value["verification_target"],
+  }));
+export type NotificationDetails = z.output<typeof notificationDetailsSchema>;
+
 export const organizationSummarySchema = z
   .object({
     display_name: z.string(),
@@ -1602,29 +1648,44 @@ export const organizationSummarySchema = z
   }));
 export type OrganizationSummary = z.output<typeof organizationSummarySchema>;
 
+export const personSummarySchema = z
+  .object({ avatar_url: z.string(), id: z.string(), name: z.string() })
+  .transform((value) => ({
+    avatarUrl: value["avatar_url"],
+    id: value["id"],
+    name: value["name"],
+  }));
+export type PersonSummary = z.output<typeof personSummarySchema>;
+
 export const notificationResponseSchema = z
   .object({
+    animal: animalSummarySchema.nullable(),
     application_id: z.string().nullable(),
     audience: z.enum(["requester", "organization"]),
     body: z.string(),
     created_at: z.string(),
+    details: notificationDetailsSchema,
     event: z.string(),
     id: z.string(),
     kind: z.string(),
     organization: organizationSummarySchema.nullable(),
+    person: personSummarySchema.nullable(),
     read_at: z.string().nullable(),
     subject_id: z.string(),
     title: z.string(),
   })
   .transform((value) => ({
+    animal: value["animal"],
     applicationId: value["application_id"],
     audience: value["audience"],
     body: value["body"],
     createdAt: value["created_at"],
+    details: value["details"],
     event: value["event"],
     id: value["id"],
     kind: value["kind"],
     organization: value["organization"],
+    person: value["person"],
     readAt: value["read_at"],
     subjectId: value["subject_id"],
     title: value["title"],
