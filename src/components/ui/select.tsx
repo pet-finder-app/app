@@ -2,7 +2,7 @@
 
 import { Check, ChevronDown, ChevronUp } from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { cn } from "./cn";
 import { shadowSoft } from "./elevation";
 import {
@@ -43,9 +43,6 @@ function toItemValue(value: string) {
   return value === "" ? EMPTY_OPTION_VALUE : value;
 }
 
-/** Slightly longer than the CSS exit animation. */
-const CLOSE_FALLBACK_MS = 200;
-
 function fromItemValue(value: string) {
   return value === EMPTY_OPTION_VALUE ? "" : value;
 }
@@ -80,37 +77,8 @@ export function Select({
     return hasEmptyOption ? toItemValue(next) : next;
   }
 
-  // Radix unmounts the list as soon as it closes, so keep it open while the exit animation plays.
-  const [isOpen, setIsOpen] = useState(false);
-  const [isClosing, setIsClosing] = useState(false);
-  const closeTimerRef = useRef<number | null>(null);
-
-  useEffect(
-    () => () => {
-      if (closeTimerRef.current !== null)
-        window.clearTimeout(closeTimerRef.current);
-    },
-    [],
-  );
-
-  function finishClose() {
-    if (closeTimerRef.current !== null)
-      window.clearTimeout(closeTimerRef.current);
-    closeTimerRef.current = null;
-    setIsClosing(false);
-    setIsOpen(false);
-  }
-
   function handleOpenChange(nextOpen: boolean) {
-    if (nextOpen) {
-      setContainer(triggerRef.current?.closest("dialog") ?? null);
-      setIsOpen(true);
-      return;
-    }
-    if (isClosing) return;
-    setIsClosing(true);
-    // Fallback for environments where animationend never fires.
-    closeTimerRef.current = window.setTimeout(finishClose, CLOSE_FALLBACK_MS);
+    if (nextOpen) setContainer(triggerRef.current?.closest("dialog") ?? null);
   }
 
   return (
@@ -127,7 +95,6 @@ export function Select({
         value={mapValue(value)}
         defaultValue={mapValue(defaultValue)}
         onValueChange={(next) => onValueChange?.(fromItemValue(next))}
-        open={isOpen}
         onOpenChange={handleOpenChange}
         required={required}
         disabled={disabled}
@@ -157,11 +124,6 @@ export function Select({
           <SelectPrimitive.Content
             position="popper"
             sideOffset={6}
-            data-closing={isClosing || undefined}
-            onAnimationEnd={(event) => {
-              if (isClosing && event.target === event.currentTarget)
-                finishClose();
-            }}
             className={cn(
               "relative z-50 max-h-(--radix-select-content-available-height) min-w-(--radix-select-trigger-width) overflow-hidden rounded-2xl border border-border-light bg-white text-neutral-900",
               shadowSoft.lg,
