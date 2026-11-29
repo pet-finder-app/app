@@ -16,7 +16,6 @@ import {
   Flag,
   HandCoins,
   HeartHandshake,
-  LayoutDashboard,
   Newspaper,
   PawPrint,
   Send,
@@ -31,11 +30,6 @@ export default async function ProfilePage() {
     <BackendShell title="Meu perfil" organization={Boolean(organization)}>
       <ProfileForm user={user} />
       <MenuList title="Atividades">
-        {organization ? (
-          <MenuLink href="/ngo/manage" icon={LayoutDashboard}>
-            Administrar {organization.name}
-          </MenuLink>
-        ) : null}
         <MenuLink href="/ngo/organizations" icon={Building2}>
           Minhas organizações
         </MenuLink>

@@ -99,15 +99,21 @@ export function NgoTabBar() {
                   onClick={() => setIsCreateOpen(true)}
                   className={cn(
                     feedbackStyles.pressTarget,
-                    "flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:outline-none",
-                    canCreate
-                      ? "bg-primary text-primary-foreground hover:bg-primary-hover"
-                      : "bg-neutral-200 text-neutral-500",
+                    "group flex size-11 shrink-0 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                   )}
                 >
-                  <span className={feedbackStyles.pressContent}>
+                  {/* A smaller circle inside the 44px touch target. */}
+                  <span
+                    className={cn(
+                      feedbackStyles.pressContent,
+                      "size-9 justify-center rounded-full",
+                      canCreate
+                        ? "bg-primary text-primary-foreground group-hover:bg-primary-hover"
+                        : "bg-neutral-200 text-neutral-500",
+                    )}
+                  >
                     <Icon
-                      className={iconSize.lg}
+                      className={iconSize.md}
                       strokeWidth={2.75}
                       aria-hidden="true"
                     />
