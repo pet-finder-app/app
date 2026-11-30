@@ -6,6 +6,7 @@ import {
 } from "@/components/community/follow-button";
 import { loadOrganization } from "@/components/community/load-post";
 import { profileIdentity } from "@/components/community/organization-identity";
+import { ReportButton } from "@/components/community/report-button";
 import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
 import { iconSize } from "@/components/ui";
 import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
@@ -119,6 +120,9 @@ export default async function Page({ params }: PageProps) {
             </li>
           ) : null}
         </ul>
+        {currentOrganization?.id === organization.id ? null : (
+          <ReportButton targetType="organization" targetId={organization.id} />
+        )}
       </header>
       {isVerified ? (
         <OrganizationTabs organizationId={organization.id} />

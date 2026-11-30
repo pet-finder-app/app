@@ -19,6 +19,7 @@ import {
   verificationRecordSchema,
 } from "@/lib/backend/contracts";
 import { toWire } from "@/lib/backend/wire";
+import { REPORT_SUBJECT_TYPES, type ContentReportInput } from "@/lib/report";
 import { mutationOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { jsonBody, requestData, requestJson } from "./client";
@@ -701,19 +702,18 @@ export const apiMutations = {
   report: () =>
     mutationOptions({
       mutationKey: mutationKeys.report("create"),
-      meta: { invalidates: [queryKeys.reports] },
-      mutationFn: (input: {
-        targetType: "pet" | "post";
-        targetId: string;
-        reason: string;
-      }) =>
+      meta: {
+        invalidates: [queryKeys.reports],
+        successMessage: "Denúncia enviada. Obrigado por avisar.",
+      },
+      mutationFn: (input: ContentReportInput) =>
         requestData(
           backendPath("/v1/reports"),
           reportSchema,
           body({
             category: "other",
             description: input.reason,
-            subjectType: input.targetType === "pet" ? "animal" : "post",
+            subjectType: REPORT_SUBJECT_TYPES[input.targetType],
             subjectId: input.targetId,
           }),
         ),

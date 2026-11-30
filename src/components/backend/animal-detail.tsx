@@ -3,12 +3,14 @@ import { AnimalAttributesList } from "@/components/animals/animal-attributes-lis
 import { LIFECYCLE_STATUS_LABELS } from "@/components/animals/animal-labels";
 import { FollowButton } from "@/components/community/follow-button";
 import { profileIdentity } from "@/components/community/organization-identity";
+import { ReportButton } from "@/components/community/report-button";
 import { NgoPostHeader } from "@/components/ngo/ngo-post-header";
 import { PostMediaCarousel } from "@/components/posts/post-media-carousel";
 import {
   Badge,
   Button,
   cn,
+  EmptyState,
   FormError,
   iconSize,
   LinkButton,
@@ -16,13 +18,15 @@ import {
   Textarea,
   type BadgeTone,
 } from "@/components/ui";
+import { ApiError } from "@/lib/api/client";
+import { queryKeys } from "@/lib/api/keys";
 import { apiMutations } from "@/lib/api/mutations";
 import {
   animalOptions,
   likedAnimalIdsOptions,
   organizationOptions,
 } from "@/lib/api/queries";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronRight,
   Clock,
@@ -52,6 +56,26 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   archived: "outline",
 };
 
+/** Why Go no longer shows the animal (HTTP 410 problem codes). */
+const UNLISTED_MESSAGES: Record<string, { title: string; body: string }> = {
+  animal_archived: {
+    title: "Este animal foi arquivado",
+    body: "A ONG retirou o anúncio, então ele não está mais disponível para adoção.",
+  },
+  animal_in_adoption: {
+    title: "Este animal está em processo de adoção",
+    body: "A ONG já aprovou um pedido para ele. Se a adoção não for concluída, ele pode voltar a ficar disponível.",
+  },
+  animal_adopted: {
+    title: "Este animal já foi adotado",
+    body: "Ele encontrou uma família. Veja outros animais no início.",
+  },
+  animal_unavailable: {
+    title: "Este animal não está disponível",
+    body: "No momento ele não pode receber pedidos de adoção.",
+  },
+};
+
 type AnimalDetailProps = {
   id: string;
   userId: string;
@@ -64,7 +88,17 @@ export function AnimalDetail({
   organizationId,
 }: AnimalDetailProps) {
   const query = useQuery(animalOptions(id));
-  const like = useMutation(apiMutations.like());
+  const client = useQueryClient();
+  const like = useMutation({
+    ...apiMutations.like(),
+    // Show the new state at once instead of waiting for the list refetch.
+    onSuccess: (result) =>
+      client.setQueryData<string[]>(queryKeys.likedAnimalIds, (ids = []) =>
+        result.liked
+          ? [...new Set([...ids, id])]
+          : ids.filter((likedId) => likedId !== id),
+      ),
+  });
   const likedIds = useQuery(likedAnimalIdsOptions);
   const isLiked = likedIds.data?.includes(id) ?? false;
   const application = useMutation(apiMutations.createApplication());
@@ -88,13 +122,27 @@ export function AnimalDetail({
     );
   }
   const data = query.data;
-  if (!data)
+  if (!data) {
+    const unlisted =
+      query.error instanceof ApiError && query.error.code
+        ? UNLISTED_MESSAGES[query.error.code]
+        : undefined;
+    if (unlisted)
+      return (
+        <EmptyState icon={ImageOff}>
+          <span className="flex flex-col gap-2">
+            <span className="font-bold">{unlisted.title}</span>
+            <span>{unlisted.body}</span>
+          </span>
+        </EmptyState>
+      );
     return (
       <>
         {query.isPending ? <LoadingState /> : null}
         <QueryStatus query={query} hasPendingText={false} />
       </>
     );
+  }
 
   const { animal } = data;
   const photos = data.images
@@ -272,6 +320,8 @@ export function AnimalDetail({
         </FormError>
       </div>
 
+      {canEdit ? null : <ReportButton targetType="pet" targetId={id} />}
+
       {viewerApplication && hasOpenRequest ? (
         <section
           aria-labelledby="adoption-request-title"
@@ -305,8 +355,8 @@ export function AnimalDetail({
             Quero adotar
           </h2>
           <p className="text-sm text-neutral-600">
-            Adicione o animal aos favoritos antes de enviar seu pedido. A
-            conversa será mediada pela ONG.
+            Conte um pouco sobre você para a ONG. A conversa sobre a adoção é
+            mediada por ela.
           </p>
           {viewerApplication?.status === "withdrawn" ? (
             <p className="text-sm text-neutral-600">
@@ -326,7 +376,7 @@ export function AnimalDetail({
             {application.error?.message}
           </FormError>
           <Button type="submit" size="lg" loading={application.isPending}>
-            Solicitar adoção
+            Quero adotar
           </Button>
         </form>
       ) : null}
