@@ -7,6 +7,7 @@ const { createQueryClient } = await import("../src/lib/api/query-client.ts");
 const { secureSocketUrl } = await import("../src/lib/api/use-chat-socket.ts");
 const { emailProblem, passwordProblem } =
   await import("../src/components/auth/credential-rules.ts");
+
 const failWith = (t, status, payload) =>
   t.mock.method(globalThis, "fetch", async () =>
     Response.json(payload, { status }),
@@ -59,4 +60,26 @@ test("credential rules mirror Go in Portuguese", () => {
 
 test("chat ticket URLs stay as given outside secure pages", () => {
   assert.equal(secureSocketUrl("ws://api.test/ws"), "ws://api.test/ws");
+});
+
+test("an action refused for lack of a session asks to sign in", async () => {
+  let prompts = 0;
+  const client = createQueryClient({
+    onAuthenticationRequired: () => prompts++,
+  });
+  const run = (meta) =>
+    client
+      .getMutationCache()
+      .build(client, {
+        mutationFn: async () => {
+          throw new ApiError(401, "Sessão expirada.");
+        },
+        meta,
+      })
+      .execute(undefined)
+      .catch(() => null);
+  await run(undefined);
+  // Public mutations (login with a wrong password) must not loop to login.
+  await run({ isPublic: true });
+  assert.equal(prompts, 1);
 });

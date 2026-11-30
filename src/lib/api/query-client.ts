@@ -8,6 +8,8 @@ export type QueryClientHooks = {
   onServerDataChanged?: () => void;
   /** A mutation succeeded with a confirmation to show. */
   onSuccessMessage?: (message: string) => void;
+  /** A visitor (or expired session) tried an action that needs an account. */
+  onAuthenticationRequired?: () => void;
 };
 
 export function createQueryClient(hooks: QueryClientHooks = {}): QueryClient {
@@ -31,6 +33,7 @@ export function createQueryClient(hooks: QueryClientHooks = {}): QueryClient {
           error.isAuthenticationFailure
         ) {
           client.setQueryData(queryKeys.session, null);
+          hooks.onAuthenticationRequired?.();
         }
       },
       onSuccess: async (_data, _variables, _context, mutation) => {

@@ -40,6 +40,26 @@ export const getCurrentUser = cache(async () => {
   return serverRequest("/v1/me", userResponseSchema);
 });
 
+/** The signed-in user on pages visitors may also read, or null. */
+export const getOptionalUser = cache(async () => {
+  const store = await cookies();
+  if (!store.get(ACCESS_COOKIE) && !store.get(REFRESH_COOKIE)) return null;
+  // Not serverRequest: an expired session reads the page as a visitor
+  // instead of redirecting to login.
+  const response = await fetchBackend(
+    "/v1/me",
+    {},
+    store.get(ACCESS_COOKIE)?.value,
+  );
+  if (response.status === 401) return null;
+  if (!response.ok)
+    throw new ApiError(
+      response.status,
+      "Não foi possível carregar os dados do serviço.",
+    );
+  return userResponseSchema.parse(await response.json());
+});
+
 export const getCurrentOrganization = cache(async () => {
   const user = await getCurrentUser();
   const id = selectedOrganization(await cookies(), user.id);

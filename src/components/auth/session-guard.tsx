@@ -3,7 +3,11 @@
 import { Button, FormError } from "@/components/ui";
 import { queryKeys } from "@/lib/api/keys";
 import { sessionOptions } from "@/lib/api/queries";
-import { isPublicPath, loginUrl } from "@/lib/auth-redirect";
+import {
+  isOptionalAuthPath,
+  isPublicPath,
+  loginUrl,
+} from "@/lib/auth-redirect";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -13,6 +17,8 @@ type SessionGuardProps = { children: ReactNode };
 export function SessionGuard({ children }: SessionGuardProps) {
   const pathname = usePathname();
   const isPublic = isPublicPath(pathname);
+  // Visitors may read these pages; never send them to login from here.
+  const isOptional = isOptionalAuthPath(pathname);
   const session = useQuery({ ...sessionOptions, enabled: !isPublic });
   const client = useQueryClient();
   const router = useRouter();
@@ -37,13 +43,13 @@ export function SessionGuard({ children }: SessionGuardProps) {
   }, [pathname, isPublic, client]);
 
   useEffect(() => {
-    if (!isPublic && session.data === null) {
+    if (!isPublic && !isOptional && session.data === null) {
       const page = `${window.location.pathname}${window.location.search}${window.location.hash}`;
       client.clear();
       router.replace(loginUrl(page));
       router.refresh();
     }
-  }, [isPublic, session.data, client, router]);
+  }, [isPublic, isOptional, session.data, client, router]);
 
   return (
     <>
@@ -57,7 +63,7 @@ export function SessionGuard({ children }: SessionGuardProps) {
           </Button>
         </div>
       ) : null}
-      {!isPublic && session.data === null ? (
+      {!isPublic && !isOptional && session.data === null ? (
         <p role="status" className="p-4 text-center">
           Redirecionando para entrar...
         </p>

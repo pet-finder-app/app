@@ -8,8 +8,9 @@ import { loadOrganization } from "@/components/community/load-post";
 import { profileIdentity } from "@/components/community/organization-identity";
 import { ReportButton } from "@/components/community/report-button";
 import { OrganizationStatusBadge } from "@/components/ngo/organization-status-badge";
-import { iconSize } from "@/components/ui";
-import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
+import { iconSize, LinkButton } from "@/components/ui";
+import { authUrl } from "@/lib/auth-redirect";
+import { getCurrentOrganization, getOptionalUser } from "@/lib/backend/server";
 import { Globe, MapPin, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -44,9 +45,11 @@ function websiteLink(value: string | null) {
 
 export default async function Page({ params }: PageProps) {
   const { id } = await params;
-  await getCurrentUser();
+  // Public: visitors read the profile; following or liking leads to login.
+  const user = await getOptionalUser();
   // Opening a profile keeps the navigation of the selected NGO, if any.
-  const currentOrganization = await getCurrentOrganization();
+  const currentOrganization = user ? await getCurrentOrganization() : null;
+  const returnTo = `/organizations/${encodeURIComponent(id)}`;
   const organization = await loadOrganization(id);
   const identity = profileIdentity(organization);
   const isVerified = organization.verificationStatus === "verified";
@@ -55,7 +58,22 @@ export default async function Page({ params }: PageProps) {
     .join(" · ");
   const website = websiteLink(organization.officialChannels.website);
   return (
-    <BackendShell organization={Boolean(currentOrganization)}>
+    <BackendShell
+      organization={Boolean(currentOrganization)}
+      hasNavigation={Boolean(user)}
+    >
+      {user ? null : (
+        <div className="flex items-center justify-between gap-3 rounded-2xl bg-secondary p-3 text-sm">
+          <span>Conheça as ONGs verificadas do Petfinder.</span>
+          <LinkButton
+            href={authUrl("/login", returnTo)}
+            size="sm"
+            variant="outline"
+          >
+            Entrar
+          </LinkButton>
+        </div>
+      )}
       <header className="flex flex-col gap-3">
         <div className="flex items-center gap-3">
           <span className="relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full bg-secondary">
@@ -81,7 +99,16 @@ export default async function Page({ params }: PageProps) {
           </div>
           {isVerified ? (
             <div className="shrink-0">
-              <FollowButton organizationId={organization.id} hasCount={false} />
+              {user ? (
+                <FollowButton
+                  organizationId={organization.id}
+                  hasCount={false}
+                />
+              ) : (
+                <LinkButton href={authUrl("/login", returnTo)} size="sm">
+                  Entrar para seguir
+                </LinkButton>
+              )}
             </div>
           ) : null}
         </div>
@@ -120,7 +147,7 @@ export default async function Page({ params }: PageProps) {
             </li>
           ) : null}
         </ul>
-        {currentOrganization?.id === organization.id ? null : (
+        {!user || currentOrganization?.id === organization.id ? null : (
           <ReportButton targetType="organization" targetId={organization.id} />
         )}
       </header>

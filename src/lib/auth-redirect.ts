@@ -11,6 +11,19 @@ export function isPublicPath(pathname: string): boolean {
   return PUBLIC_PATHS.has(pathname.replace(/\/+$/, ""));
 }
 
+/**
+ * Pages anyone may read; a session, when present, adds personal actions.
+ * Listed animals and NGO profiles can be shared outside the app this way.
+ */
+export function isOptionalAuthPath(pathname: string): boolean {
+  return /^\/(?:pets|organizations)\/[^/]+\/?$/.test(pathname);
+}
+
+/** Login (or registration) that returns to `page` afterwards. */
+export function authUrl(path: "/login" | "/register", page: string): string {
+  return page === "/" ? path : `${path}?${new URLSearchParams({ page })}`;
+}
+
 export function loginUrl(page: string): string {
   return `/login?${new URLSearchParams({ page })}`;
 }

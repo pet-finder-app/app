@@ -1,5 +1,6 @@
 "use client";
 
+import { authUrl } from "@/lib/auth-redirect";
 import type { AccountRole } from "@/lib/session";
 import Link from "next/link";
 import { useEffect, useState } from "react";
@@ -9,7 +10,12 @@ import { RegisterForm } from "./register-form";
 import { RoleSelect } from "./role-select";
 
 /** Select personal or NGO signup. Each account type has its own form. */
-export function RegisterFlow() {
+type RegisterFlowProps = {
+  /** Where a personal account lands after signing up, e.g. the animal page. */
+  page?: string;
+};
+
+export function RegisterFlow({ page = "/" }: RegisterFlowProps) {
   const [role, setRole] = useState<AccountRole | null>(null);
   const [isClosing, setIsClosing] = useState(false);
 
@@ -35,7 +41,8 @@ export function RegisterFlow() {
   }, [isClosing]);
   const footer = (
     <p className={styles.footer}>
-      Já possui uma conta? <Link href="/login">Entre aqui.</Link>
+      Já possui uma conta?{" "}
+      <Link href={authUrl("/login", page)}>Entre aqui.</Link>
     </p>
   );
 
@@ -82,7 +89,10 @@ export function RegisterFlow() {
               {role === "ngo" ? (
                 <NgoRegisterForm onBack={() => setIsClosing(true)} />
               ) : (
-                <RegisterForm onBack={() => setIsClosing(true)} />
+                <RegisterForm
+                  onBack={() => setIsClosing(true)}
+                  afterSignup={page}
+                />
               )}
               {footer}
             </div>

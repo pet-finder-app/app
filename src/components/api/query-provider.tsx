@@ -1,6 +1,7 @@
 "use client";
 
 import { createQueryClient } from "@/lib/api/query-client";
+import { loginUrl } from "@/lib/auth-redirect";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -20,6 +21,11 @@ export function QueryProvider({ children }: QueryProviderProps) {
     createQueryClient({
       onServerDataChanged: () => router.refresh(),
       onSuccessMessage: (text) => setMessage({ text, id: Date.now() }),
+      // Public pages let visitors try personal actions; sign in and return.
+      onAuthenticationRequired: () => {
+        const { pathname, search, hash } = window.location;
+        router.push(loginUrl(`${pathname}${search}${hash}`));
+      },
     }),
   );
   useEffect(() => {

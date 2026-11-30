@@ -26,6 +26,7 @@ import {
   likedAnimalIdsOptions,
   organizationOptions,
 } from "@/lib/api/queries";
+import { authUrl } from "@/lib/auth-redirect";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ChevronRight,
@@ -76,9 +77,13 @@ const UNLISTED_MESSAGES: Record<string, { title: string; body: string }> = {
   },
 };
 
+/** Fragment the login round trip returns to, at the adoption request. */
+const ADOPTION_ANCHOR = "quero-adotar";
+
 type AnimalDetailProps = {
   id: string;
-  userId: string;
+  /** Null for visitors: the page is public, personal actions lead to login. */
+  userId: string | null;
   organizationId?: string;
 };
 
@@ -99,7 +104,8 @@ export function AnimalDetail({
           : ids.filter((likedId) => likedId !== id),
       ),
   });
-  const likedIds = useQuery(likedAnimalIdsOptions);
+  const isVisitor = userId === null;
+  const likedIds = useQuery({ ...likedAnimalIdsOptions, enabled: !isVisitor });
   const isLiked = likedIds.data?.includes(id) ?? false;
   const application = useMutation(apiMutations.createApplication());
   const [introduction, setIntroduction] = useState("");
@@ -170,6 +176,7 @@ export function AnimalDetail({
   const hasOpenRequest =
     viewerApplication !== null && viewerApplication.status !== "withdrawn";
   const canRequestAdoption =
+    !isVisitor &&
     animal.status === "available" &&
     animal.submittedBy !== userId &&
     !hasOpenRequest;
@@ -288,7 +295,11 @@ export function AnimalDetail({
             />
           </Link>
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <FollowButton organizationId={organization.data.id} />
+            {isVisitor ? (
+              <span />
+            ) : (
+              <FollowButton organizationId={organization.data.id} />
+            )}
             <LinkButton
               href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
               variant="outline"
@@ -301,26 +312,65 @@ export function AnimalDetail({
         </section>
       ) : null}
 
-      <div className="flex flex-col gap-2 border-t border-border-light pt-4">
-        <Button
-          variant="outline"
-          icon={Heart}
-          aria-pressed={isLiked}
-          loading={like.isPending || likedIds.isPending}
-          onClick={() => like.mutate({ type: "pet", id, liked: isLiked })}
-          className={cn(
-            isLiked &&
-              "[&_svg]:fill-accent-tertiary [&_svg]:text-accent-tertiary",
-          )}
-        >
-          {isLiked ? "Nos favoritos" : "Adicionar aos favoritos"}
-        </Button>
-        <FormError id="animal-like-error" collapsible>
-          {like.error?.message ?? likedIds.error?.message}
-        </FormError>
-      </div>
+      {isVisitor ? null : (
+        <div className="flex flex-col gap-2 border-t border-border-light pt-4">
+          <Button
+            variant="outline"
+            icon={Heart}
+            aria-pressed={isLiked}
+            loading={like.isPending || likedIds.isPending}
+            onClick={() => like.mutate({ type: "pet", id, liked: isLiked })}
+            className={cn(
+              isLiked &&
+                "[&_svg]:fill-accent-tertiary [&_svg]:text-accent-tertiary",
+            )}
+          >
+            {isLiked ? "Nos favoritos" : "Adicionar aos favoritos"}
+          </Button>
+          <FormError id="animal-like-error" collapsible>
+            {like.error?.message ?? likedIds.error?.message}
+          </FormError>
+        </div>
+      )}
 
-      {canEdit ? null : <ReportButton targetType="pet" targetId={id} />}
+      {canEdit || isVisitor ? null : (
+        <ReportButton targetType="pet" targetId={id} />
+      )}
+
+      {isVisitor && animal.status === "available" ? (
+        <section
+          id={ADOPTION_ANCHOR}
+          aria-labelledby="adoption-request-title"
+          className="flex scroll-mt-16 flex-col gap-3 border-t border-border-light pt-4"
+        >
+          <h2 id="adoption-request-title" className="text-lg font-bold">
+            Quero adotar
+          </h2>
+          <p className="text-sm text-neutral-600">
+            Entre ou crie sua conta para enviar o pedido. Depois você volta
+            direto para {animal.name}.
+          </p>
+          <LinkButton
+            href={authUrl(
+              "/login",
+              `/pets/${encodeURIComponent(id)}#${ADOPTION_ANCHOR}`,
+            )}
+            size="lg"
+          >
+            Entrar para adotar
+          </LinkButton>
+          <LinkButton
+            href={authUrl(
+              "/register",
+              `/pets/${encodeURIComponent(id)}#${ADOPTION_ANCHOR}`,
+            )}
+            variant="outline"
+            size="lg"
+          >
+            Criar conta
+          </LinkButton>
+        </section>
+      ) : null}
 
       {viewerApplication && hasOpenRequest ? (
         <section
@@ -347,9 +397,10 @@ export function AnimalDetail({
       ) : null}
       {canRequestAdoption ? (
         <form
+          id={ADOPTION_ANCHOR}
           onSubmit={handleRequestAdoption}
           aria-labelledby="adoption-request-title"
-          className="flex flex-col gap-3"
+          className="flex scroll-mt-16 flex-col gap-3"
         >
           <h2 id="adoption-request-title" className="text-lg font-bold">
             Quero adotar

@@ -14,7 +14,7 @@ export default async function LoginPage({
 }) {
   const destination = redirectPage((await searchParams).page);
   return (
-    <PhotoAuthLayout>
+    <PhotoAuthLayout page={destination}>
       <LoginForm destination={destination} />
     </PhotoAuthLayout>
   );
