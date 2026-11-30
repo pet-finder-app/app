@@ -1,13 +1,7 @@
 "use client";
 import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import {
-  Button,
-  FormError,
-  LoadingState,
-  Textarea,
-  TextLink,
-} from "@/components/ui";
+import { Button, FormError, LoadingState, Textarea } from "@/components/ui";
 import { ApiError } from "@/lib/api/client";
 import { apiMutations } from "@/lib/api/mutations";
 import { reportOptions } from "@/lib/api/queries";
@@ -26,6 +20,7 @@ import {
   REPORT_CATEGORY_LABELS,
   reportSubjects,
 } from "./report-labels";
+import { ReportSubjectItem } from "./report-subject";
 
 type ReportAction = "investigating" | "resolved" | "dismissed";
 type ReportReviewProps = {
@@ -100,19 +95,10 @@ export function ReportReview({ id, reporterName }: ReportReviewProps) {
             <p className="text-sm whitespace-pre-wrap">{item.description}</p>
           </ReviewSection>
           <ReviewSection icon={Link2} title="Conteúdo denunciado">
-            <ul className="flex flex-col gap-1 text-sm">
+            <ul className="-mx-2 flex flex-col gap-1">
               {reportSubjects(item).map((subject) => (
                 <li key={subject.key}>
-                  {subject.href ? (
-                    <TextLink href={subject.href}>{subject.label}</TextLink>
-                  ) : (
-                    <>
-                      {subject.label}{" "}
-                      <span className="text-neutral-600">
-                        (registro privado do processo de adoção)
-                      </span>
-                    </>
-                  )}
+                  <ReportSubjectItem subject={subject} />
                 </li>
               ))}
             </ul>

@@ -8,7 +8,8 @@ import {
   House,
   Mail,
   MessageSquareQuote,
-  PawPrint,
+  Square,
+  SquareCheck,
   Users,
 } from "lucide-react";
 import type { ReactNode } from "react";
@@ -25,6 +26,16 @@ const screeningAnswersSchema = z.object({
   accepts_follow_up: z.boolean().optional(),
 });
 export type ScreeningAnswers = z.output<typeof screeningAnswersSchema>;
+
+/** Questions of the screening form, shared by the form and every summary. */
+export const SCREENING_LABELS = {
+  housing: "Moradia",
+  household: "Quem mora com você?",
+  experience: "Experiência com animais",
+  carePlan: "Plano de cuidados",
+  hasOtherAnimals: "Tenho outros animais",
+  acceptsFollowUp: "Aceito acompanhamento",
+} as const;
 
 /** Go returns screening answers as a JSON object (JSONB), validated here. */
 export function decodeScreeningAnswers(
@@ -80,40 +91,7 @@ export function AdopterProfileSheet({
           {introduction}
         </ProfileSection>
         {answers ? (
-          <>
-            <ProfileSection icon={House} title="Moradia">
-              {answers.housing}
-            </ProfileSection>
-            <ProfileSection icon={Users} title="Quem mora junto">
-              {answers.household}
-            </ProfileSection>
-            <ProfileSection icon={Briefcase} title="Experiência com animais">
-              {answers.experience}
-            </ProfileSection>
-            <ProfileSection icon={HeartHandshake} title="Plano de cuidados">
-              {answers.care_plan}
-            </ProfileSection>
-            <ul className="flex flex-col gap-1.5 text-sm">
-              <li className="inline-flex items-center gap-2">
-                <PawPrint
-                  className="size-4 text-accent-tertiary"
-                  aria-hidden="true"
-                />
-                {answers.has_other_animals
-                  ? "Tem outros animais"
-                  : "Não tem outros animais"}
-              </li>
-              <li className="inline-flex items-center gap-2">
-                <HeartHandshake
-                  className="size-4 text-accent-tertiary"
-                  aria-hidden="true"
-                />
-                {answers.accepts_follow_up
-                  ? "Aceita acompanhamento"
-                  : "Não aceitou acompanhamento"}
-              </li>
-            </ul>
-          </>
+          <ScreeningAnswersList answers={answers} />
         ) : (
           <p className="text-sm text-neutral-600">
             O adotante ainda não respondeu à triagem.
@@ -121,6 +99,69 @@ export function AdopterProfileSheet({
         )}
       </div>
     </BottomSheet>
+  );
+}
+
+/**
+ * The screening as the adopter answered it, with the same questions the form
+ * asks. Unchecked boxes are shown as unchecked, not as statements.
+ */
+export function ScreeningAnswersList({
+  answers,
+}: {
+  answers: ScreeningAnswers;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <ProfileSection icon={House} title={SCREENING_LABELS.housing}>
+        {answers.housing}
+      </ProfileSection>
+      <ProfileSection icon={Users} title={SCREENING_LABELS.household}>
+        {answers.household}
+      </ProfileSection>
+      <ProfileSection icon={Briefcase} title={SCREENING_LABELS.experience}>
+        {answers.experience}
+      </ProfileSection>
+      <ProfileSection icon={HeartHandshake} title={SCREENING_LABELS.carePlan}>
+        {answers.care_plan}
+      </ProfileSection>
+      <ul className="flex flex-col gap-1.5 text-sm">
+        <CheckedAnswer
+          label={SCREENING_LABELS.hasOtherAnimals}
+          isChecked={answers.has_other_animals === true}
+        />
+        <CheckedAnswer
+          label={SCREENING_LABELS.acceptsFollowUp}
+          isChecked={answers.accepts_follow_up === true}
+        />
+      </ul>
+    </div>
+  );
+}
+
+function CheckedAnswer({
+  label,
+  isChecked,
+}: {
+  label: string;
+  isChecked: boolean;
+}) {
+  const Icon = isChecked ? SquareCheck : Square;
+  return (
+    <li className="inline-flex items-center gap-2">
+      <Icon
+        className={
+          isChecked ? "size-4 text-accent-tertiary" : "size-4 text-neutral-500"
+        }
+        aria-hidden="true"
+      />
+      <span>
+        “{label}”:{" "}
+        <span className="font-semibold">
+          {isChecked ? "marcado" : "não marcado"}
+        </span>
+      </span>
+    </li>
   );
 }
 

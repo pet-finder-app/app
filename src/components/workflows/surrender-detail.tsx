@@ -17,6 +17,7 @@ import {
 } from "@/lib/api/workflows";
 import type { SurrenderResponse } from "@/lib/backend/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check, MessageCircleQuestion, X } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { canManageOrganization, type ViewerAccess } from "./access";
 import {
@@ -25,6 +26,7 @@ import {
   animalFromSnapshot,
   cleanAnimal,
 } from "./animal-fields";
+import { DecisionForm, type DecisionOption } from "./decision-form";
 import { EvidenceLinks } from "./evidence-links";
 import { EvidenceUpload, type UploadedEvidence } from "./evidence-upload";
 import {
@@ -49,11 +51,12 @@ function ResubmitForm({ surrender }: { surrender: SurrenderResponse }) {
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (resubmit.isPending || isUploading || reason.trim().length < 20) return;
+    const cleaned = cleanAnimal(animal);
+    if (resubmit.isPending || isUploading || !cleaned) return;
     resubmit.mutate(
       {
         id: surrender.id,
-        animal: cleanAnimal(animal),
+        animal: cleaned,
         reason: reason.trim(),
         documents: [...surrender.documents, ...added.map((item) => item.id)],
       },
@@ -96,62 +99,58 @@ function ResubmitForm({ surrender }: { surrender: SurrenderResponse }) {
         onBusyChange={setIsUploading}
       />
       <FormError id="resubmit-error">{resubmit.error?.message}</FormError>
-      <Button
-        type="submit"
-        loading={resubmit.isPending}
-        disabled={isUploading || reason.trim().length < 20}
-      >
+      <Button type="submit" loading={resubmit.isPending} disabled={isUploading}>
         Reenviar para a ONG
       </Button>
     </form>
   );
 }
 
-function DecisionForm({ surrenderId }: { surrenderId: string }) {
+const SURRENDER_DECISIONS: DecisionOption<SurrenderDecisionValue>[] = [
+  {
+    value: "needs_information",
+    label: "Pedir informações",
+    confirmLabel: "Pedir informações",
+    description:
+      "A solicitação continua aberta e o solicitante pode reenviar os dados.",
+    icon: MessageCircleQuestion,
+    variant: "dark",
+  },
+  {
+    value: "accepted",
+    label: "Aceitar",
+    confirmLabel: "Aceitar solicitação",
+    description:
+      "Vocês seguem para o termo de entrega e a confirmação da entrega do animal.",
+    icon: Check,
+    variant: "primary",
+  },
+  {
+    value: "rejected",
+    label: "Recusar",
+    confirmLabel: "Recusar solicitação",
+    description: "A solicitação é encerrada.",
+    icon: X,
+    variant: "danger",
+  },
+];
+
+function SurrenderDecision({ surrenderId }: { surrenderId: string }) {
   const decide = useMutation(workflowMutations.decideSurrender());
-  const [reason, setReason] = useState("");
-  const decisions: { value: SurrenderDecisionValue; label: string }[] = [
-    { value: "accepted", label: "Aceitar" },
-    { value: "needs_information", label: "Pedir informações" },
-    { value: "rejected", label: "Recusar" },
-  ];
   return (
-    <section className="flex flex-col gap-3 border-t border-border-light pt-4">
-      <h2 className="text-lg font-bold">Analisar solicitação</h2>
-      <Textarea
-        id="surrender-decision-reason"
-        label="Resposta para o solicitante"
-        required
-        minLength={5}
-        maxLength={3000}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {decisions.map((decision) => (
-          <Button
-            key={decision.value}
-            variant={decision.value === "rejected" ? "danger-ghost" : "outline"}
-            disabled={decide.isPending || reason.trim().length < 5}
-            onClick={() =>
-              decide.mutate(
-                {
-                  id: surrenderId,
-                  decision: decision.value,
-                  reason: reason.trim(),
-                },
-                { onSuccess: () => setReason("") },
-              )
-            }
-          >
-            {decision.label}
-          </Button>
-        ))}
-      </div>
-      <FormError id="surrender-decision-error">
-        {decide.error?.message}
-      </FormError>
-    </section>
+    <DecisionForm
+      id="surrender-decision"
+      title="Analisar solicitação"
+      options={SURRENDER_DECISIONS}
+      reasonLabel="Resposta para o solicitante"
+      reader="o solicitante"
+      maxLength={3000}
+      isPending={decide.isPending}
+      error={decide.error?.message}
+      onDecide={(decision, reason) =>
+        decide.mutateAsync({ id: surrenderId, decision, reason })
+      }
+    />
   );
 }
 
@@ -352,7 +351,7 @@ export function SurrenderDetail({ surrenderId, access }: SurrenderDetailProps) {
         <ResubmitForm key={data.updatedAt} surrender={data} />
       ) : null}
       {canManage && OPEN_STATUSES.includes(data.status) ? (
-        <DecisionForm surrenderId={data.id} />
+        <SurrenderDecision surrenderId={data.id} />
       ) : null}
 
       {["accepted", "completed"].includes(data.status) || data.agreementId ? (

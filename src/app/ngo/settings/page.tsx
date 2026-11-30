@@ -8,7 +8,10 @@ import {
   getCurrentUser,
 } from "@/lib/backend/server";
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: PageProps<"/ngo/settings">) {
+  const { sheet } = await searchParams;
   const user = await getCurrentUser();
   const organization = await getCurrentOrganization();
   const membership = await getCurrentMembership();
@@ -21,7 +24,11 @@ export default async function Page() {
       {!organization ? (
         <OrganizationSelection />
       ) : membership?.canManageMembers ? (
-        <OrganizationSettingsMenu user={user} organization={organization} />
+        <OrganizationSettingsMenu
+          user={user}
+          organization={organization}
+          initialSheet={sheet === "verification" ? "verification" : null}
+        />
       ) : (
         <PermissionNotice action="editar os dados nem a verificação da ONG" />
       )}

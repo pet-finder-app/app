@@ -27,6 +27,7 @@ import {
   PawPrint,
   Plus,
   ShieldAlert,
+  ShieldCheck,
   type LucideIcon,
 } from "lucide-react";
 import { usePathname } from "next/navigation";
@@ -176,8 +177,27 @@ export function NgoTabBar() {
                 Enquanto a ONG não estiver verificada, ela não pode publicar
                 animais nem aprovar adoções.
               </p>
-              <Button size="lg" onClick={() => createSheet.current?.close()}>
-                Entendi
+              <p className="text-sm text-neutral-600">
+                {session.data?.organization?.verificationStatus === "suspended"
+                  ? "A ONG está suspensa. Veja a situação em Verificação."
+                  : "Envie os documentos em Verificação. Depois da aprovação pela equipe do Petfinder, este botão passa a funcionar. Se você não administra a ONG, peça a quem administra."}
+              </p>
+              <LinkButton
+                href="/ngo/settings?sheet=verification"
+                size="lg"
+                className="w-full"
+                onClick={() => createSheet.current?.close()}
+              >
+                <ShieldCheck className={iconSize.md} aria-hidden="true" />
+                Ir para Verificação
+              </LinkButton>
+              <Button
+                size="lg"
+                variant="outline"
+                className="w-full"
+                onClick={() => createSheet.current?.close()}
+              >
+                Agora não
               </Button>
             </div>
           </BottomSheet>

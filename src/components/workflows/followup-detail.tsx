@@ -18,9 +18,11 @@ import {
 } from "@/lib/api/workflows";
 import type { FollowupResponse } from "@/lib/backend/contracts";
 import { useMutation, useQuery } from "@tanstack/react-query";
+import { Check, MessageCircleQuestion } from "lucide-react";
 import { useState, type FormEvent } from "react";
 import { z } from "zod";
 import { canManageOrganization, type ViewerAccess } from "./access";
+import { DecisionForm, type DecisionOption } from "./decision-form";
 import { EvidenceLinks } from "./evidence-links";
 import { EvidenceUpload, type UploadedEvidence } from "./evidence-upload";
 import { FollowupManagement } from "./followup-management";
@@ -92,59 +94,48 @@ function ReportForm({ followupId }: { followupId: string }) {
         onBusyChange={setIsUploading}
       />
       <FormError id="followup-report-error">{submit.error?.message}</FormError>
-      <Button
-        type="submit"
-        loading={submit.isPending}
-        disabled={isUploading || notes.trim().length < 10}
-      >
+      <Button type="submit" loading={submit.isPending} disabled={isUploading}>
         Enviar relato
       </Button>
     </form>
   );
 }
 
+const REVIEW_DECISIONS: DecisionOption<FollowupDecision>[] = [
+  {
+    value: "changes_requested",
+    label: "Pedir ajustes",
+    confirmLabel: "Pedir ajustes",
+    description: "O adotante pode enviar um novo relato com os ajustes.",
+    icon: MessageCircleQuestion,
+    variant: "dark",
+  },
+  {
+    value: "closed",
+    label: "Encerrar acompanhamento",
+    confirmLabel: "Encerrar acompanhamento",
+    description: "O acompanhamento é concluído com este relato.",
+    icon: Check,
+    variant: "primary",
+  },
+];
+
 function ReviewForm({ followupId }: { followupId: string }) {
   const review = useMutation(workflowMutations.reviewFollowup());
-  const [reason, setReason] = useState("");
-  const decisions: { value: FollowupDecision; label: string }[] = [
-    { value: "closed", label: "Encerrar acompanhamento" },
-    { value: "changes_requested", label: "Pedir ajustes" },
-  ];
   return (
-    <section className="flex flex-col gap-3 border-t border-border-light pt-4">
-      <h2 className="text-lg font-bold">Analisar relato</h2>
-      <Textarea
-        id="followup-review-reason"
-        label="Parecer para o adotante"
-        required
-        minLength={5}
-        maxLength={3000}
-        value={reason}
-        onChange={(event) => setReason(event.target.value)}
-      />
-      <div className="flex flex-wrap gap-2">
-        {decisions.map((decision) => (
-          <Button
-            key={decision.value}
-            variant={decision.value === "closed" ? "primary" : "outline"}
-            disabled={review.isPending || reason.trim().length < 5}
-            onClick={() =>
-              review.mutate(
-                {
-                  id: followupId,
-                  decision: decision.value,
-                  reason: reason.trim(),
-                },
-                { onSuccess: () => setReason("") },
-              )
-            }
-          >
-            {decision.label}
-          </Button>
-        ))}
-      </div>
-      <FormError id="followup-review-error">{review.error?.message}</FormError>
-    </section>
+    <DecisionForm
+      id="followup-review"
+      title="Analisar relato"
+      options={REVIEW_DECISIONS}
+      reasonLabel="Parecer para o adotante"
+      reader="o adotante"
+      maxLength={3000}
+      isPending={review.isPending}
+      error={review.error?.message}
+      onDecide={(decision, reason) =>
+        review.mutateAsync({ id: followupId, decision, reason })
+      }
+    />
   );
 }
 

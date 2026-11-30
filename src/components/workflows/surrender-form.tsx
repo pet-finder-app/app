@@ -108,9 +108,15 @@ export function SurrenderForm({ initialApplicationId }: SurrenderFormProps) {
         setError("Escolha a ONG que receberá o animal.");
         return;
       }
-      input = animalId
-        ? { ...base, kind, organizationId, animalId }
-        : { ...base, kind, organizationId, animal: cleanAnimal(animal) };
+      if (animalId) input = { ...base, kind, organizationId, animalId };
+      else {
+        const cleaned = cleanAnimal(animal);
+        if (!cleaned) {
+          setError("Escolha o porte do animal.");
+          return;
+        }
+        input = { ...base, kind, organizationId, animal: cleaned };
+      }
     }
     try {
       const created = await create.mutateAsync(input);
@@ -277,9 +283,10 @@ export function SurrenderForm({ initialApplicationId }: SurrenderFormProps) {
       <Button
         type="submit"
         loading={create.isPending}
-        disabled={isUploading || reason.trim().length < 20}
+        disabled={isUploading}
+        loadingLabel="Enviando…"
       >
-        Enviar solicitação
+        {isUploading ? "Aguarde o envio dos arquivos…" : "Enviar solicitação"}
       </Button>
     </form>
   );

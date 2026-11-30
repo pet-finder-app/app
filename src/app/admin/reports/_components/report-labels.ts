@@ -47,8 +47,19 @@ type ReportSubjectIds = {
   messageId: string | null;
 };
 
+export type ReportSubjectKind =
+  | "post"
+  | "message"
+  | "conversation"
+  | "application"
+  | "animal"
+  | "organization";
+
 export type ReportSubject = {
   key: string;
+  kind: ReportSubjectKind;
+  /** Go id of the subject. */
+  id: string;
   label: string;
   /** Public page of the subject; private workflow records have none for admins. */
   href: string | null;
@@ -60,16 +71,26 @@ export function reportSubjects(report: ReportSubjectIds): ReportSubject[] {
     report.postId
       ? {
           key: `post-${report.postId}`,
+          kind: "post",
+          id: report.postId,
           label: "Publicação",
           href: `/feed/posts/${encodeURIComponent(report.postId)}`,
         }
       : null,
     report.messageId
-      ? { key: `message-${report.messageId}`, label: "Mensagem", href: null }
+      ? {
+          key: `message-${report.messageId}`,
+          kind: "message",
+          id: report.messageId,
+          label: "Mensagem",
+          href: null,
+        }
       : null,
     report.conversationId
       ? {
           key: `conversation-${report.conversationId}`,
+          kind: "conversation",
+          id: report.conversationId,
           label: "Conversa",
           href: null,
         }
@@ -77,6 +98,8 @@ export function reportSubjects(report: ReportSubjectIds): ReportSubject[] {
     report.applicationId
       ? {
           key: `application-${report.applicationId}`,
+          kind: "application",
+          id: report.applicationId,
           label: "Pedido de adoção",
           href: null,
         }
@@ -84,6 +107,8 @@ export function reportSubjects(report: ReportSubjectIds): ReportSubject[] {
     report.animalId
       ? {
           key: `animal-${report.animalId}`,
+          kind: "animal",
+          id: report.animalId,
           label: "Animal",
           href: `/pets/${encodeURIComponent(report.animalId)}`,
         }
@@ -91,6 +116,8 @@ export function reportSubjects(report: ReportSubjectIds): ReportSubject[] {
     report.organizationId
       ? {
           key: `organization-${report.organizationId}`,
+          kind: "organization",
+          id: report.organizationId,
           label: "ONG",
           href: `/organizations/${encodeURIComponent(report.organizationId)}`,
         }

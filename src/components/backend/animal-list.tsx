@@ -15,6 +15,13 @@ const EMPTY_ICONS: Record<AnimalsFeedMode, LucideIcon> = {
   not_interested: EyeOff,
 };
 
+const EMPTY_MESSAGES: Record<AnimalsFeedMode, string> = {
+  discover: "Nenhum animal disponível no momento.",
+  liked:
+    "Você ainda não favoritou nenhum animal. Toque no coração de um animal para guardá-lo aqui.",
+  not_interested: "Você não ocultou nenhum animal.",
+};
+
 type AnimalListProps = {
   mode?: AnimalsFeedMode;
   /** The page has no gutters: posts go edge to edge, text keeps padding. */
@@ -40,9 +47,7 @@ export function AnimalList({
       </div>
       {query.isPending || preferences.isPending ? <LoadingState /> : null}
       {query.data && !items.length ? (
-        <EmptyState icon={EMPTY_ICONS[mode]}>
-          Nenhum animal encontrado.
-        </EmptyState>
+        <EmptyState icon={EMPTY_ICONS[mode]}>{EMPTY_MESSAGES[mode]}</EmptyState>
       ) : null}
       {items.length ? (
         <p

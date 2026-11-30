@@ -14,20 +14,23 @@ import { useState } from "react";
 import { OrganizationProfileSections } from "./organization-profile-sections";
 import { PaymentDetailsForm } from "./payment-details-form";
 
-type SettingsSheet = "identification" | "payment" | "verification";
+export type SettingsSheet = "identification" | "payment" | "verification";
 
 type OrganizationSettingsMenuProps = {
   organization: OrganizationResponse;
   user: UserResponse;
+  /** Sheet open on arrival, e.g. from the "+" button's verification link. */
+  initialSheet?: SettingsSheet | null;
 };
 
 /** Organization settings grouped by topic; each topic is edited in a sheet. */
 export function OrganizationSettingsMenu({
   organization,
   user,
+  initialSheet = null,
 }: OrganizationSettingsMenuProps) {
   const router = useRouter();
-  const [sheet, setSheet] = useState<SettingsSheet | null>(null);
+  const [sheet, setSheet] = useState<SettingsSheet | null>(initialSheet);
   const close = () => setSheet(null);
 
   return (
@@ -39,7 +42,11 @@ export function OrganizationSettingsMenu({
           onClick={() => setSheet("identification")}
           dialog={
             sheet === "identification" ? (
-              <BottomSheet title="Identificação e contato" onClose={close}>
+              <BottomSheet
+                title="Identificação e contato"
+                closeOnBack
+                onClose={close}
+              >
                 <OrganizationForm user={user} organization={organization} />
               </BottomSheet>
             ) : null
@@ -56,7 +63,11 @@ export function OrganizationSettingsMenu({
           onClick={() => setSheet("payment")}
           dialog={
             sheet === "payment" ? (
-              <BottomSheet title="Dados para doação" onClose={close}>
+              <BottomSheet
+                title="Dados para doação"
+                closeOnBack
+                onClose={close}
+              >
                 <PaymentDetailsForm
                   organizationId={organization.id}
                   isVerified={organization.verificationStatus === "verified"}
@@ -78,7 +89,7 @@ export function OrganizationSettingsMenu({
           onClick={() => setSheet("verification")}
           dialog={
             sheet === "verification" ? (
-              <BottomSheet title="Verificação" onClose={close}>
+              <BottomSheet title="Verificação" closeOnBack onClose={close}>
                 <VerificationPanel
                   organizationId={organization.id}
                   hasHeading={false}

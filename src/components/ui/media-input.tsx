@@ -52,6 +52,7 @@ export function MediaInput({
 }: MediaInputProps) {
   const { hintId, ...a11y } = useFieldA11y({ id, hint, invalid, errorId });
   const canAddMore = value.length < maxFiles;
+  const acceptsVideo = accept.includes("video");
 
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
@@ -176,7 +177,11 @@ export function MediaInput({
               )}
             >
               <Plus className="size-5" aria-hidden="true" />
-              {value.length > 0 ? "Adicionar" : "Fotos ou vídeos"}
+              {value.length > 0
+                ? "Adicionar"
+                : acceptsVideo
+                  ? "Fotos ou vídeos"
+                  : "Adicionar fotos"}
               <input
                 id={id}
                 name={id}

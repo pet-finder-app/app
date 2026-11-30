@@ -17,7 +17,18 @@ export {
 } from "./button";
 export { Card, CardDescription, CardTitle } from "./card";
 export { Checkbox, type CheckboxProps } from "./checkbox";
+export {
+  ChoiceChips,
+  type ChoiceChipOption,
+  type ChoiceChipsProps,
+} from "./choice-chips";
 export { cn } from "./cn";
+export {
+  DateInput,
+  DateTimeInput,
+  type DateInputProps,
+  type DateTimeInputProps,
+} from "./date-input";
 export { pressSoft, shadowSoft, type ElevationSize } from "./elevation";
 export {
   EmptyState,
@@ -64,5 +75,7 @@ export {
 } from "./state-code-input";
 export { TextLink, type TextLinkProps } from "./text-link";
 export { Textarea, type TextareaProps } from "./textarea";
+export { useValidationMessage, validationMessageFor } from "./validation";
+export { FieldValidationMessage, ValidationScope } from "./validation-scope";
 
 export { BottomSheet, type BottomSheetHandle } from "./bottom-sheet";

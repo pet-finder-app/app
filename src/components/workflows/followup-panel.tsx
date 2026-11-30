@@ -1,7 +1,7 @@
 "use client";
 import { formatDate } from "@/components/backend/labels";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button, FormError, Input, Textarea } from "@/components/ui";
+import { Button, DateTimeInput, FormError, Textarea } from "@/components/ui";
 import {
   applicationFollowupsOptions,
   workflowMutations,
@@ -54,13 +54,12 @@ function ScheduleForm({ applicationId }: { applicationId: string }) {
       className="flex flex-col gap-3 border-t border-border-light pt-4"
     >
       <h3 className="font-bold">Agendar acompanhamento</h3>
-      <Input
+      <DateTimeInput
         id="followup-due"
-        type="datetime-local"
         label="Prazo para o relato"
         required
         value={dueAt}
-        onChange={(event) => setDueAt(event.target.value)}
+        onValueChange={(nextValue) => setDueAt(nextValue)}
       />
       <Textarea
         id="followup-instructions"
@@ -75,11 +74,7 @@ function ScheduleForm({ applicationId }: { applicationId: string }) {
       <FormError id="followup-schedule-error">
         {error ?? schedule.error?.message}
       </FormError>
-      <Button
-        type="submit"
-        loading={schedule.isPending}
-        disabled={!dueAt || instructions.trim().length < 5}
-      >
+      <Button type="submit" loading={schedule.isPending}>
         Agendar
       </Button>
       {schedule.isSuccess ? (

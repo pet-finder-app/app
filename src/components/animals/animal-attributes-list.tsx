@@ -16,17 +16,17 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import { ENERGY_LABELS, SIZE_LABELS, speciesLabel } from "./animal-labels";
+import {
+  ENERGY_LABELS,
+  SEX_LABELS,
+  SIZE_LABELS,
+  speciesLabel,
+} from "./animal-labels";
 
 const numberFormat = new Intl.NumberFormat("pt-BR", {
   maximumFractionDigits: 1,
 });
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { timeZone: "UTC" });
-
-const SEX_LABELS: Record<string, string> = {
-  male: "Macho",
-  female: "Fêmea",
-};
 
 const yesNo = (value: boolean | null | undefined, yes: string, no: string) =>
   value === true ? yes : value === false ? no : "Não informado";

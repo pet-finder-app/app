@@ -117,7 +117,12 @@ export function HomeFeedFilters({
         <div
           role="group"
           aria-label="Espécie"
-          className="col-span-3 -mx-3 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-3"
+          className={cn(
+            "col-span-3 -mx-3 flex [scrollbar-width:none] gap-1.5 overflow-x-auto pr-10 pl-3",
+            // The fade shows the row scrolls; the end padding lets the last
+            // chip clear it.
+            "[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]",
+          )}
         >
           {SPECIES_OPTIONS.map((option) => (
             <Button

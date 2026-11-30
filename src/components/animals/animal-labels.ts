@@ -6,13 +6,18 @@ import {
 } from "@/lib/api/animals";
 
 export const SPECIES_LABELS: Record<AnimalSpecies, string> = {
-  dog: "Cão",
+  dog: "Cachorro",
   cat: "Gato",
   bird: "Ave",
   rabbit: "Coelho",
   reptile: "Réptil",
   small_mammal: "Pequeno mamífero",
   other: "Outro",
+};
+export const SEX_LABELS: Record<string, string> = {
+  male: "Macho",
+  female: "Fêmea",
+  unknown: "Não informado",
 };
 export const ENERGY_LABELS: Record<EnergyLevel, string> = {
   low: "Baixa",
