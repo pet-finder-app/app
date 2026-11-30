@@ -166,6 +166,9 @@ export async function uploadMedia(file: File, purpose: MediaPurpose) {
   return upload;
 }
 
+/** Verification documents already stored in Go, by the file picked. */
+const uploadedDocuments = new WeakMap<File, string>();
+
 /** Store a private verification document. */
 export function uploadDocument(file: File) {
   return uploadMedia(file, "document");
@@ -367,8 +370,13 @@ export const apiMutations = {
         notes: string;
       }) => {
         const documents: string[] = [];
-        for (const file of input.files)
-          documents.push((await uploadDocument(file)).url);
+        for (const file of input.files) {
+          // A retry after a failed submission reuses finished uploads.
+          const url =
+            uploadedDocuments.get(file) ?? (await uploadDocument(file)).url;
+          uploadedDocuments.set(file, url);
+          documents.push(url);
+        }
         const path = input.organizationId
           ? `/v1/organizations/${encodeURIComponent(input.organizationId)}/verification-submissions`
           : "/v1/me/verification";

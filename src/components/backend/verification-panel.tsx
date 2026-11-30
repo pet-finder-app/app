@@ -29,6 +29,8 @@ type VerificationPanelProps = {
   hasHeading?: boolean;
   /** Called after Go accepts a submission, e.g. to refresh server-rendered status. */
   onSubmitted?: () => void;
+  /** Go's overall status is verified: new evidence is refused until it changes. */
+  isVerified?: boolean;
 };
 
 /** Submit identity evidence for administrator review and follow its history. */
@@ -37,6 +39,7 @@ export function VerificationPanel({
   statusLabel,
   hasHeading = true,
   onSubmitted,
+  isVerified = false,
 }: VerificationPanelProps) {
   const requirements = useQuery(
     verificationRequirementsOptions(organizationId),
@@ -98,7 +101,20 @@ export function VerificationPanel({
       <QueryStatus query={requirements} />
       <QueryStatus query={history} />
       {history.data ? <VerificationTimeline latest={latest} /> : null}
-      {!isAwaitingReview && requirements.data ? (
+      {isVerified ? (
+        <p className="text-sm text-neutral-600">
+          A verificação está aprovada; não é preciso enviar documentos.
+          {organizationId
+            ? " Se o nome da ONG ou a chave PIX mudar, ela volta para análise e você poderá enviar novos documentos."
+            : " Se seus dados de identificação mudarem, a verificação volta para análise e você poderá enviar novos documentos."}
+        </p>
+      ) : null}
+      {!isVerified && !latest && requirements.data ? (
+        <p className="text-sm text-neutral-600">
+          Envie os documentos abaixo para iniciar a análise.
+        </p>
+      ) : null}
+      {!isVerified && !isAwaitingReview && requirements.data ? (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <h3 className="font-bold">
             {latest ? "Enviar novos documentos" : "Documentos"}

@@ -497,6 +497,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         >
           <VerificationPanel
             hasHeading={false}
+            isVerified={verificationStatus === "verified"}
             onSubmitted={() => router.refresh()}
           />
         </BottomSheet>

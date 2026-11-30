@@ -82,6 +82,7 @@ export function OrganizationSettingsMenu({
                 <VerificationPanel
                   organizationId={organization.id}
                   hasHeading={false}
+                  isVerified={organization.verificationStatus === "verified"}
                   onSubmitted={() => router.refresh()}
                 />
               </BottomSheet>
