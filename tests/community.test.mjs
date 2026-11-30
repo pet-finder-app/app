@@ -383,6 +383,8 @@ test("every notification kind links to its page on the right side", () => {
     [target("post", "requester"), "/feed/posts/s%2F1"],
     [target("verification", "requester"), "/me"],
     [target("verification", "organization"), "/ngo/settings"],
+    [target("follower", "organization"), null],
+    [target("animal_submission", "organization"), "/ngo/pets/s%2F1/edit"],
     [target("message", "requester"), null],
     [target("unknown_kind", "requester"), null],
   ];
