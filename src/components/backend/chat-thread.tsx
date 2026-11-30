@@ -1,5 +1,6 @@
 "use client";
 import { ActionBar, Button, FormError, Input, cn } from "@/components/ui";
+import { ApiError } from "@/lib/api/client";
 import { communityMutations } from "@/lib/api/community";
 import { apiMutations, sendMessageRequest } from "@/lib/api/mutations";
 import { messageHistoryOptions } from "@/lib/api/queries";
@@ -22,6 +23,7 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useConversationSummary } from "./conversation-header";
 import { QueryStatus } from "./query-status";
 
 /** Wait for bursts of real-time messages before advancing the read cursor. */
@@ -33,7 +35,11 @@ const CONNECTION_LABELS = {
   offline: "Sem conexão em tempo real; atualizando periodicamente.",
 } as const;
 
-type ChatThreadProps = { id: string; userId: string };
+type ChatThreadProps = {
+  id: string;
+  userId: string; /** NGO context the conversation is listed under. */
+  organizationId?: string;
+};
 const timeFormat = new Intl.DateTimeFormat("pt-BR", {
   hour: "2-digit",
   minute: "2-digit",
@@ -106,8 +112,12 @@ function buildTimeline<
   });
 }
 
-export function ChatThread({ id, userId }: ChatThreadProps) {
+export function ChatThread({ id, userId, organizationId }: ChatThreadProps) {
   const client = useQueryClient();
+  const summary = useConversationSummary(id, organizationId);
+  // Go refuses messages once a request is closed (withdrawn, rejected or
+  // cancelled); a 403 on send means the same thing for a stale summary.
+  const isClosed = Boolean(summary.data && summary.data.status !== "open");
   const socket = useChatSocket(id);
   const query = useInfiniteQuery(
     messageHistoryOptions(id, socket.status === "open"),
@@ -274,46 +284,57 @@ export function ChatThread({ id, userId }: ChatThreadProps) {
         )}
       </ul>
       <ActionBar className="border-t-0! pt-2! shadow-none!">
-        <form onSubmit={submit} className="flex flex-col gap-2">
-          {/* Stays mounted for announcements but takes no space while empty. */}
-          <FormError
-            id="message-send-error"
-            className={mutation.error ? undefined : "sr-only"}
+        {isClosed ||
+        (mutation.error instanceof ApiError &&
+          mutation.error.status === 403) ? (
+          <p
+            role="status"
+            className="rounded-2xl bg-secondary px-4 py-3 text-center text-sm"
           >
-            {mutation.error?.message}
-          </FormError>
-          {mutation.data?.warning ? (
-            <p role="status">A mensagem recebeu um aviso de moderação.</p>
-          ) : null}
-          <Input
-            id="message"
-            label="Mensagem"
-            isLabelHidden
-            placeholder="Mensagem"
-            autoComplete="off"
-            maxLength={5000}
-            value={text}
-            onChange={(event) => setText(event.target.value)}
-            trailing={
-              <button
-                type="submit"
-                aria-label="Enviar mensagem"
-                aria-busy={mutation.isPending || undefined}
-                disabled={!text.trim() || mutation.isPending}
-                className="flex size-9 items-center justify-center rounded-full bg-primary text-neutral-900 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none disabled:bg-neutral-100 disabled:text-neutral-400 motion-safe:transition-transform motion-safe:active:scale-90"
-              >
-                {mutation.isPending ? (
-                  <Loader2
-                    className="size-4 animate-spin motion-reduce:animate-none"
-                    aria-hidden="true"
-                  />
-                ) : (
-                  <SendHorizontal className="size-4" aria-hidden="true" />
-                )}
-              </button>
-            }
-          />
-        </form>
+            Esta conversa foi encerrada. Não é possível enviar novas mensagens.
+          </p>
+        ) : (
+          <form onSubmit={submit} className="flex flex-col gap-2">
+            {/* Stays mounted for announcements but takes no space while empty. */}
+            <FormError
+              id="message-send-error"
+              className={mutation.error ? undefined : "sr-only"}
+            >
+              {mutation.error?.message}
+            </FormError>
+            {mutation.data?.warning ? (
+              <p role="status">A mensagem recebeu um aviso de moderação.</p>
+            ) : null}
+            <Input
+              id="message"
+              label="Mensagem"
+              isLabelHidden
+              placeholder="Mensagem"
+              autoComplete="off"
+              maxLength={5000}
+              value={text}
+              onChange={(event) => setText(event.target.value)}
+              trailing={
+                <button
+                  type="submit"
+                  aria-label="Enviar mensagem"
+                  aria-busy={mutation.isPending || undefined}
+                  disabled={!text.trim() || mutation.isPending}
+                  className="flex size-9 items-center justify-center rounded-full bg-primary text-neutral-900 focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:outline-none disabled:bg-neutral-100 disabled:text-neutral-400 motion-safe:transition-transform motion-safe:active:scale-90"
+                >
+                  {mutation.isPending ? (
+                    <Loader2
+                      className="size-4 animate-spin motion-reduce:animate-none"
+                      aria-hidden="true"
+                    />
+                  ) : (
+                    <SendHorizontal className="size-4" aria-hidden="true" />
+                  )}
+                </button>
+              }
+            />
+          </form>
+        )}
       </ActionBar>
     </>
   );

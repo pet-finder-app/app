@@ -34,6 +34,8 @@ type ConversationSummary = {
   applicationId: string | null;
   /** Adopter view: the organization on the other side. */
   organizationId: string | null;
+  /** Go's conversation status: only `open` accepts messages. */
+  status: string;
 };
 
 const HEADER_CLASS =
@@ -43,17 +45,15 @@ const INTERACTIVE_CLASS =
   "hover:bg-primary-faint focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent-tertiary";
 
 /**
- * Who the viewer is talking to. Go has no single-conversation read, so the
- * summary comes from the same list the viewer's conversation screen uses.
- * The name opens the adopter's profile (NGO view) or the NGO page (adopter view).
+ * The conversation as listed for the viewer. Go has no single-conversation
+ * read, so it comes from the same list the viewer's conversation screen uses.
  */
-export function ConversationHeader({
-  conversationId,
-  organizationId,
-}: ConversationHeaderProps) {
+export function useConversationSummary(
+  conversationId: string,
+  organizationId?: string,
+) {
   const client = useQueryClient();
-  const [isProfileOpen, setIsProfileOpen] = useState(false);
-  const summary = useQuery({
+  return useQuery({
     // Under the list prefix, so list invalidations refresh it too.
     queryKey: [
       ...queryKeys.conversationList(organizationId),
@@ -74,6 +74,7 @@ export function ConversationHeader({
                 avatarUrl: item.counterpartyAvatarUrl || null,
                 applicationId: item.applicationId,
                 organizationId: null,
+                status: item.status,
               }
             : {
                 name: item.organizationName,
@@ -81,11 +82,23 @@ export function ConversationHeader({
                 avatarUrl: null,
                 applicationId: null,
                 organizationId: item.organizationId,
+                status: item.status,
               };
         if (!hasNextPage(result.page)) return null;
       }
     },
   });
+}
+
+/**
+ * Who the viewer is talking to. The name opens the adopter's profile (NGO view) or the NGO page (adopter view).
+ */
+export function ConversationHeader({
+  conversationId,
+  organizationId,
+}: ConversationHeaderProps) {
+  const [isProfileOpen, setIsProfileOpen] = useState(false);
+  const summary = useConversationSummary(conversationId, organizationId);
   const data = summary.data;
   const organization = useQuery({
     ...organizationOptions(data?.organizationId ?? ""),

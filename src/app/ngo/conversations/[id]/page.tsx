@@ -24,7 +24,7 @@ export default async function Page({
         conversationId={id}
         organizationId={organization?.id}
       />
-      <ChatThread id={id} userId={user.id} />
+      <ChatThread id={id} userId={user.id} organizationId={organization?.id} />
     </BackendShell>
   );
 }
