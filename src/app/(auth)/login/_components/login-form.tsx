@@ -6,7 +6,8 @@ import { emailProblem } from "@/components/auth/credential-rules";
 import styles from "@/components/auth/photo-auth-layout.module.css";
 import { FormError } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
-import { useMutation } from "@tanstack/react-query";
+import { myOrganizationsOptions } from "@/lib/api/queries";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, type FormEvent } from "react";
@@ -17,20 +18,47 @@ type LoginFormProps = { destination: string };
 
 export function LoginForm({ destination }: LoginFormProps) {
   const router = useRouter();
+  const client = useQueryClient();
   const [email, setEmail] = useAuthEmailDraft();
   const [password, setPassword] = useState("");
   const [localError, setLocalError] = useState<string | null>(null);
+  const selectOrganization = useMutation(apiMutations.selectOrganization());
   const login = useMutation({
     ...apiMutations.login(),
     onSuccess: async () => {
       // Browsers inherit the original fragment across an HTTP redirect.
       const fragment = destination.includes("#") ? "" : window.location.hash;
-      router.replace(`${destination}${fragment}`);
+      router.replace(
+        destination === "/"
+          ? await organizationLanding()
+          : `${destination}${fragment}`,
+      );
       router.refresh();
     },
   });
-  const isSubmitting = login.isPending;
+  const isSubmitting = login.isPending || selectOrganization.isPending;
   const error = localError ?? login.error?.message ?? null;
+
+  /**
+   * Without a return URL, NGO members start in their NGO: the only active
+   * one opens directly, several go to the picker. Go still checks access.
+   */
+  async function organizationLanding(): Promise<string> {
+    try {
+      const memberships = await client.fetchQuery(myOrganizationsOptions(1));
+      const active = memberships.items.filter(
+        (item) => item.membershipStatus === "active",
+      );
+      if (active.length > 1) return "/ngo/organizations";
+      if (active.length === 1) {
+        await selectOrganization.mutateAsync(active[0].organization.id);
+        return "/ngo/dashboard";
+      }
+    } catch {
+      // The personal feed is always a safe landing.
+    }
+    return "/";
+  }
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
