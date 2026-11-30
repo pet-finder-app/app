@@ -7,6 +7,7 @@ import { MediaUploadField } from "@/components/media/media-upload-field";
 import {
   Button,
   Checkbox,
+  DateInput,
   FormError,
   Input,
   MenuButton,
@@ -263,14 +264,13 @@ export function ProfileForm({ user }: { user: UserResponse }) {
             })
           }
         />
-        <Input
+        <DateInput
           id="profile-birth-date"
           label="Data de nascimento"
-          type="date"
           max={new Date().toISOString().slice(0, 10)}
           value={profileDraft.birthDate}
-          onChange={(event) =>
-            setProfileDraft({ ...profileDraft, birthDate: event.target.value })
+          onValueChange={(nextValue) =>
+            setProfileDraft({ ...profileDraft, birthDate: nextValue })
           }
         />
         <Input
@@ -493,6 +493,7 @@ export function ProfileForm({ user }: { user: UserResponse }) {
       {isVerificationOpen ? (
         <BottomSheet
           title="Verificação"
+          closeOnBack
           onClose={() => setIsVerificationOpen(false)}
         >
           <VerificationPanel
@@ -506,11 +507,14 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <BottomSheet
           title="Identificação e localização"
           isBusy={update.isPending}
+          closeOnBack
           onClose={() => setIsOpen(false)}
           footer={
             <>
-              <FormError id="profile-error">{error}</FormError>
-              {isSaved ? <p role="status">Alterações salvas.</p> : null}
+              <FormError id="profile-error" collapsible>
+                {error}
+              </FormError>
+              {isSaved ? <SavedNotice /> : null}
               <Button
                 size="lg"
                 icon={Save}
@@ -570,11 +574,14 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         <BottomSheet
           title={SECTION_TITLES[section]}
           isBusy={updateProfile.isPending || isUploading}
+          closeOnBack
           onClose={() => setSection(null)}
           footer={
             <>
-              <FormError id="personal-profile-error">{profileError}</FormError>
-              {isProfileSaved ? <p role="status">Alterações salvas.</p> : null}
+              <FormError id="personal-profile-error" collapsible>
+                {profileError}
+              </FormError>
+              {isProfileSaved ? <SavedNotice /> : null}
               <Button
                 size="lg"
                 icon={Save}
@@ -606,5 +613,21 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         />
       ) : null}
     </>
+  );
+}
+
+function SavedNotice() {
+  return (
+    <p
+      role="status"
+      className="flex items-center justify-center gap-1.5 rounded-2xl bg-secondary px-3 py-2 text-sm font-semibold"
+    >
+      <Check
+        className="size-4 text-accent-tertiary"
+        strokeWidth={3}
+        aria-hidden="true"
+      />
+      Alterações salvas.
+    </p>
   );
 }

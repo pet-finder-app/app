@@ -1,8 +1,9 @@
 "use client";
-import { Checkbox, Input, Select } from "@/components/ui";
+import { Checkbox, ChoiceChips, Input } from "@/components/ui";
 import {
   energyLevelSchema,
   type AnimalAttributesInput,
+  type EnergyLevel,
 } from "@/lib/api/animals";
 import type { AnimalAttributes } from "@/lib/backend/contracts";
 import {
@@ -14,12 +15,9 @@ import {
   Weight,
   Zap,
 } from "lucide-react";
-import { z } from "zod";
 import { ENERGY_LABELS } from "./animal-labels";
 
-const triStateSchema = z.enum(["", "yes", "no"]);
-type TriState = z.output<typeof triStateSchema>;
-const energyChoiceSchema = z.union([z.literal(""), energyLevelSchema]);
+type TriState = "" | "yes" | "no";
 
 /** Form-friendly attribute values; numbers and lists stay text while editing. */
 export type AttributesDraft = {
@@ -30,7 +28,7 @@ export type AttributesDraft = {
   vaccinated: TriState;
   neutered: TriState;
   specialNeeds: boolean;
-  energyLevel: z.output<typeof energyChoiceSchema>;
+  energyLevel: "" | EnergyLevel;
 };
 
 const fromBoolean = (value: boolean | null | undefined): TriState =>
@@ -87,10 +85,20 @@ export function attributesInputFrom(
   };
 }
 
-const TRI_STATE_OPTIONS = [
+const TRI_STATE_OPTIONS: { value: TriState; label: string }[] = [
   { value: "", label: "Não informado" },
   { value: "yes", label: "Sim" },
   { value: "no", label: "Não" },
+];
+const ENERGY_OPTIONS: {
+  value: AttributesDraft["energyLevel"];
+  label: string;
+}[] = [
+  { value: "", label: "Não informado" },
+  ...energyLevelSchema.options.map((level) => ({
+    value: level,
+    label: ENERGY_LABELS[level],
+  })),
 ];
 
 type AnimalAttributesFieldsProps = {
@@ -139,24 +147,13 @@ export function AnimalAttributesFields({
           }
         />
       </div>
-      <Select
+      <ChoiceChips
         id="animal-energy"
         labelIcon={Zap}
         label="Nível de energia"
         value={value.energyLevel}
-        options={[
-          { value: "", label: "Não informado" },
-          ...energyLevelSchema.options.map((level) => ({
-            value: level,
-            label: ENERGY_LABELS[level],
-          })),
-        ]}
-        onValueChange={(selected) =>
-          onChange({
-            ...value,
-            energyLevel: energyChoiceSchema.parse(selected),
-          })
-        }
+        options={ENERGY_OPTIONS}
+        onValueChange={(energyLevel) => onChange({ ...value, energyLevel })}
       />
       <Input
         id="animal-temperament"
@@ -169,34 +166,22 @@ export function AnimalAttributesFields({
           onChange({ ...value, temperament: event.target.value })
         }
       />
-      <div className="grid grid-cols-2 gap-3">
-        <Select
-          id="animal-vaccinated"
-          labelIcon={Syringe}
-          label="Vacinado"
-          value={value.vaccinated}
-          options={TRI_STATE_OPTIONS}
-          onValueChange={(selected) =>
-            onChange({
-              ...value,
-              vaccinated: triStateSchema.parse(selected),
-            })
-          }
-        />
-        <Select
-          id="animal-neutered"
-          labelIcon={Scissors}
-          label="Castrado"
-          value={value.neutered}
-          options={TRI_STATE_OPTIONS}
-          onValueChange={(selected) =>
-            onChange({
-              ...value,
-              neutered: triStateSchema.parse(selected),
-            })
-          }
-        />
-      </div>
+      <ChoiceChips
+        id="animal-vaccinated"
+        labelIcon={Syringe}
+        label="Vacinado"
+        value={value.vaccinated}
+        options={TRI_STATE_OPTIONS}
+        onValueChange={(vaccinated) => onChange({ ...value, vaccinated })}
+      />
+      <ChoiceChips
+        id="animal-neutered"
+        labelIcon={Scissors}
+        label="Castrado"
+        value={value.neutered}
+        options={TRI_STATE_OPTIONS}
+        onValueChange={(neutered) => onChange({ ...value, neutered })}
+      />
       <Checkbox
         id="animal-special-needs"
         label="Tem necessidades especiais"

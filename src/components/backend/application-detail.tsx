@@ -5,16 +5,19 @@ import {
   Button,
   Checkbox,
   FormError,
+  iconSize,
   LinkButton,
   Textarea,
-  iconSize,
   type BottomSheetHandle,
-  type ButtonVariant,
 } from "@/components/ui";
 import {
   canManageOrganization,
   type ViewerAccess,
 } from "@/components/workflows/access";
+import {
+  DecisionForm,
+  type DecisionOption,
+} from "@/components/workflows/decision-form";
 import { FollowupPanel } from "@/components/workflows/followup-panel";
 import { ReasonSheet } from "@/components/workflows/reason-sheet";
 import { apiMutations, type ScreeningInput } from "@/lib/api/mutations";
@@ -29,7 +32,6 @@ import {
   ChevronRight,
   ClipboardList,
   FileSignature,
-  Gavel,
   History,
   LogOut,
   MessageCircle,
@@ -38,12 +40,13 @@ import {
   Send,
   Undo2,
   X,
-  type LucideIcon,
 } from "lucide-react";
 import { useRef, useState, type FormEvent, type ReactNode } from "react";
 import {
   AdopterProfileSheet,
   decodeScreeningAnswers,
+  SCREENING_LABELS,
+  ScreeningAnswersList,
   type ScreeningAnswers,
 } from "./adopter-profile-sheet";
 import { AnimalSummarySheet } from "./animal-summary-sheet";
@@ -96,7 +99,7 @@ function ScreeningForm({
       )}
       <Textarea
         id="screening-housing"
-        label="Moradia"
+        label={SCREENING_LABELS.housing}
         required
         maxLength={1000}
         value={draft.housing}
@@ -106,7 +109,7 @@ function ScreeningForm({
       />
       <Textarea
         id="screening-household"
-        label="Quem mora com você?"
+        label={SCREENING_LABELS.household}
         required
         maxLength={1000}
         value={draft.household}
@@ -116,7 +119,7 @@ function ScreeningForm({
       />
       <Textarea
         id="screening-experience"
-        label="Experiência com animais"
+        label={SCREENING_LABELS.experience}
         required
         maxLength={2000}
         value={draft.experience}
@@ -126,7 +129,7 @@ function ScreeningForm({
       />
       <Textarea
         id="screening-plan"
-        label="Plano de cuidados"
+        label={SCREENING_LABELS.carePlan}
         required
         minLength={20}
         maxLength={3000}
@@ -137,7 +140,7 @@ function ScreeningForm({
       />
       <Checkbox
         id="screening-other-animals"
-        label="Tenho outros animais"
+        label={SCREENING_LABELS.hasOtherAnimals}
         checked={draft.hasOtherAnimals}
         onChange={(event) =>
           setDraft({ ...draft, hasOtherAnimals: event.target.checked })
@@ -145,7 +148,7 @@ function ScreeningForm({
       />
       <Checkbox
         id="screening-follow-up"
-        label="Aceito acompanhamento"
+        label={SCREENING_LABELS.acceptsFollowUp}
         checked={draft.acceptsFollowUp}
         onChange={(event) =>
           setDraft({ ...draft, acceptsFollowUp: event.target.checked })
@@ -161,20 +164,36 @@ function ScreeningForm({
     </form>
   );
 }
-const DECISIONS: {
-  value: "approved" | "needs_information" | "rejected";
-  label: string;
-  icon: LucideIcon;
-  variant: ButtonVariant;
-}[] = [
-  { value: "approved", label: "Aprovar", icon: Check, variant: "primary" },
+const DECISIONS: DecisionOption<
+  "approved" | "needs_information" | "rejected"
+>[] = [
   {
     value: "needs_information",
     label: "Pedir informações",
+    confirmLabel: "Pedir informações",
+    description:
+      "O pedido continua aberto e o adotante pode responder na conversa ou editar a triagem.",
     icon: MessageCircleQuestion,
-    variant: "outline",
+    variant: "dark",
   },
-  { value: "rejected", label: "Recusar", icon: X, variant: "danger" },
+  {
+    value: "approved",
+    label: "Aprovar",
+    confirmLabel: "Aprovar pedido",
+    description:
+      "O animal fica reservado para este adotante e vocês seguem para o termo e o encontro.",
+    icon: Check,
+    variant: "primary",
+  },
+  {
+    value: "rejected",
+    label: "Recusar",
+    confirmLabel: "Recusar pedido",
+    description:
+      "O pedido é encerrado, a conversa é fechada e esta decisão não pode ser desfeita.",
+    icon: X,
+    variant: "danger",
+  },
 ];
 
 const dateFormat = new Intl.DateTimeFormat("pt-BR", { dateStyle: "medium" });
@@ -249,7 +268,6 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
   const query = useQuery(applicationOptions(id));
   const decision = useMutation(apiMutations.applicationDecision());
   const withdrawal = useMutation(apiMutations.withdrawApplication());
-  const [reason, setReason] = useState("");
   const [withdrawalReason, setWithdrawalReason] = useState("");
   const [openSheet, setOpenSheet] = useState<
     "animal" | "adopter" | "screening" | null
@@ -336,6 +354,30 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
               </p>
             </section>
           ) : null}
+          {isApplicant ? null : (
+            <section className="flex flex-col gap-2">
+              <h2 className="flex items-center gap-2 text-base font-bold">
+                <ClipboardList
+                  className="size-5 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                Triagem
+                {data.screening?.submittedAt ? (
+                  <span className="text-xs font-normal text-neutral-600">
+                    respondida em{" "}
+                    {dateFormat.format(new Date(data.screening.submittedAt))}
+                  </span>
+                ) : null}
+              </h2>
+              {answers ? (
+                <ScreeningAnswersList answers={answers} />
+              ) : data.screening ? null : (
+                <p className="text-sm text-neutral-600">
+                  O adotante ainda não respondeu à triagem.
+                </p>
+              )}
+            </section>
+          )}
           {data.conversations.map((conversation) => (
             <LinkButton
               key={conversation.id}
@@ -405,10 +447,7 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                 />
                 Suas respostas da triagem
               </h2>
-              <p className="text-sm">Moradia: {answers.housing}</p>
-              <p className="text-sm">Família: {answers.household}</p>
-              <p className="text-sm">Experiência: {answers.experience}</p>
-              <p className="text-sm">Cuidados: {answers.care_plan}</p>
+              <ScreeningAnswersList answers={answers} />
             </section>
           ) : null}
           {openSheet === "animal" && data.application.animalId ? (
@@ -473,49 +512,19 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
           ["submitted", "screening", "more_information_requested"].includes(
             data.application.status,
           ) ? (
-            <section className="flex flex-col gap-3 border-t border-border-light pt-4">
-              <h2 className="flex items-center gap-2 text-lg font-bold">
-                <Gavel
-                  className="size-5 text-accent-tertiary"
-                  aria-hidden="true"
-                />
-                Decisão
-              </h2>
-              <Textarea
-                id="application-decision"
-                label="Resposta para o adotante"
-                hint="Explique a decisão; o adotante lê esta resposta."
-                required
-                minLength={5}
-                maxLength={2000}
-                value={reason}
-                onChange={(event) => setReason(event.target.value)}
-              />
-              <div className="flex flex-col gap-2">
-                {DECISIONS.map((option) => (
-                  <Button
-                    key={option.value}
-                    variant={option.variant}
-                    size="lg"
-                    icon={option.icon}
-                    className="w-full"
-                    loading={
-                      decision.isPending &&
-                      decision.variables.decision === option.value
-                    }
-                    disabled={decision.isPending || reason.trim().length < 5}
-                    onClick={() =>
-                      decision.mutate({ id, decision: option.value, reason })
-                    }
-                  >
-                    {option.label}
-                  </Button>
-                ))}
-              </div>
-              <FormError id="application-decision-error">
-                {decision.error?.message}
-              </FormError>
-            </section>
+            <DecisionForm
+              id="application-decision"
+              title="Decisão"
+              options={DECISIONS}
+              reasonLabel="Resposta para o adotante"
+              reader="o adotante"
+              maxLength={2000}
+              isPending={decision.isPending}
+              error={decision.error?.message}
+              onDecide={(value, reply) =>
+                decision.mutateAsync({ id, decision: value, reason: reply })
+              }
+            />
           ) : null}
           {isApplicant &&
           ["submitted", "screening", "more_information_requested"].includes(
@@ -558,7 +567,6 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                 variant="danger"
                 icon={LogOut}
                 loading={withdrawal.isPending}
-                disabled={withdrawalReason.trim().length < 5}
               >
                 Confirmar desistência
               </Button>

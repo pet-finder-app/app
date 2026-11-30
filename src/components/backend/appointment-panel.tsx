@@ -1,5 +1,12 @@
 "use client";
-import { Button, FormError, Input, Select, Textarea } from "@/components/ui";
+import {
+  Button,
+  DateTimeInput,
+  FormError,
+  Input,
+  Select,
+  Textarea,
+} from "@/components/ui";
 import { apiMutations, type AppointmentInput } from "@/lib/api/mutations";
 import {
   applicationAppointmentsOptions,
@@ -120,7 +127,7 @@ function AppointmentCard({ id, isApplicant, canManage }: AppointmentCardProps) {
                 type="submit"
                 variant="danger-ghost"
                 loading={update.isPending}
-                disabled={isBusy || reason.trim().length < 5}
+                disabled={isBusy}
               >
                 Cancelar encontro
               </Button>
@@ -258,24 +265,22 @@ function AppointmentForm({ applicationId }: AppointmentFormProps) {
             })
           }
         />
-        <Input
+        <DateTimeInput
           id="appointment-start"
           label="Início"
-          type="datetime-local"
           required
           value={draft.startsAt}
-          onChange={(event) =>
-            setDraft({ ...draft, startsAt: event.target.value })
+          onValueChange={(nextValue) =>
+            setDraft({ ...draft, startsAt: nextValue })
           }
         />
-        <Input
+        <DateTimeInput
           id="appointment-end"
           label="Fim"
-          type="datetime-local"
           required
           value={draft.endsAt}
-          onChange={(event) =>
-            setDraft({ ...draft, endsAt: event.target.value })
+          onValueChange={(nextValue) =>
+            setDraft({ ...draft, endsAt: nextValue })
           }
         />
         <Input

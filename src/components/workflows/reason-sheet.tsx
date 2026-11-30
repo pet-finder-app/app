@@ -82,7 +82,6 @@ export function ReasonSheet({
             variant="danger"
             className="min-h-11 flex-1 shadow-none!"
             loading={isBusy}
-            disabled={trimmed.length < minLength}
           >
             {confirmLabel}
           </Button>

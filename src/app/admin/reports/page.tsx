@@ -7,7 +7,7 @@ export default async function Page() {
   const user = await getCurrentUser();
   if (!isPlatformAdmin(user)) notFound();
   return (
-    <BackendShell title="Denúncias" backHref="/admin">
+    <BackendShell isAdmin title="Denúncias" backHref="/admin">
       <ReportQueue />
     </BackendShell>
   );

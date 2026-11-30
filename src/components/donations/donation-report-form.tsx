@@ -2,6 +2,7 @@
 import {
   Button,
   Checkbox,
+  DateTimeInput,
   FormError,
   Input,
   LinkButton,
@@ -147,13 +148,12 @@ export function DonationReportForm({
           value={amount}
           onChange={(event) => setAmount(event.target.value)}
         />
-        <Input
+        <DateTimeInput
           id="donation-transferred-at"
           label="Data e hora da transferência"
-          type="datetime-local"
           required
           value={transferredAt}
-          onChange={(event) => setTransferredAt(event.target.value)}
+          onValueChange={(nextValue) => setTransferredAt(nextValue)}
         />
         <label
           htmlFor="donation-receipt"

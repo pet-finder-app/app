@@ -28,12 +28,20 @@ function TemplateForm({ organizationId }: { organizationId: string }) {
   const create = useMutation(workflowMutations.createTemplate(organizationId));
   const [kind, setKind] = useState<AgreementKind>("adoption");
   const [text, setText] = useState("");
+  const [lengthError, setLengthError] = useState<string | null>(null);
   const invalid = invalidPlaceholders(text);
   const length = text.trim().length;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (create.isPending || length < 20 || invalid.length) return;
+    if (create.isPending || invalid.length) return;
+    // Text inserted with the buttons skips the browser's length check.
+    if (length < 20) {
+      setLengthError(
+        `O texto do termo precisa de pelo menos 20 caracteres (agora ${length}).`,
+      );
+      return;
+    }
     create.mutate({ kind, body: text }, { onSuccess: () => setText("") });
   }
 
@@ -59,29 +67,39 @@ function TemplateForm({ organizationId }: { organizationId: string }) {
         maxLength={50000}
         rows={12}
         value={text}
-        onChange={(event) => setText(event.target.value)}
+        onChange={(event) => {
+          setText(event.target.value);
+          setLengthError(null);
+        }}
         hint="Entre 20 e 50.000 caracteres. Use os campos automáticos abaixo para preencher nomes e data."
-        invalid={invalid.length > 0}
+        invalid={invalid.length > 0 || Boolean(lengthError)}
         errorId="template-error"
       />
       <fieldset className="flex flex-col gap-2">
         <legend className="mb-1 text-sm font-semibold">
           Campos automáticos
         </legend>
+        <p className="text-xs text-neutral-600">
+          Toque em um campo para inserir no fim do texto. Ele é trocado pelo
+          valor real quando o termo é criado.
+        </p>
         <ul className="flex flex-col gap-2">
           {AGREEMENT_PLACEHOLDERS.map((key) => (
-            <li key={key} className="flex flex-wrap items-center gap-2">
-              <Button
-                size="sm"
-                variant="outline"
-                onClick={() => setText(`${text}{{${key}}}`)}
+            <li key={key}>
+              <button
+                type="button"
+                onClick={() => {
+                  setText(`${text}{{${key}}}`);
+                  setLengthError(null);
+                }}
                 aria-label={`Inserir ${PLACEHOLDER_LABELS[key]}`}
+                className="flex w-full flex-col items-start gap-0.5 rounded-2xl border border-border-light bg-white px-3 py-2 text-left hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-tertiary"
               >
-                {`{{${key}}}`}
-              </Button>
-              <span className="text-sm text-neutral-600">
-                {PLACEHOLDER_LABELS[key]}
-              </span>
+                <span className="text-sm font-medium">
+                  {PLACEHOLDER_LABELS[key]}
+                </span>
+                <code className="text-xs break-all text-neutral-600">{`{{${key}}}`}</code>
+              </button>
             </li>
           ))}
         </ul>
@@ -89,13 +107,9 @@ function TemplateForm({ organizationId }: { organizationId: string }) {
       <FormError id="template-error">
         {invalid.length
           ? `Campos não reconhecidos: ${invalid.join(", ")}. Use apenas os campos automáticos listados.`
-          : create.error?.message}
+          : (lengthError ?? create.error?.message)}
       </FormError>
-      <Button
-        type="submit"
-        loading={create.isPending}
-        disabled={length < 20 || invalid.length > 0}
-      >
+      <Button type="submit" loading={create.isPending}>
         Publicar versão
       </Button>
       {create.isSuccess ? (

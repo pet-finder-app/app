@@ -1,5 +1,5 @@
 "use client";
-import { Button, FormError, Input, Textarea } from "@/components/ui";
+import { Button, DateTimeInput, FormError, Textarea } from "@/components/ui";
 import { workflowMutations } from "@/lib/api/workflows";
 import type { FollowupResponse } from "@/lib/backend/contracts";
 import { useMutation } from "@tanstack/react-query";
@@ -73,13 +73,12 @@ function FollowupEditForm({ followup, onDone }: FollowupEditFormProps) {
       <p className="text-sm text-neutral-600">
         O adotante verá o novo prazo e as novas orientações.
       </p>
-      <Input
+      <DateTimeInput
         id="followup-edit-due"
-        type="datetime-local"
         label="Prazo para o relato"
         required
         value={dueAt}
-        onChange={(event) => setDueAt(event.target.value)}
+        onValueChange={(nextValue) => setDueAt(nextValue)}
       />
       <Textarea
         id="followup-edit-instructions"
@@ -102,11 +101,7 @@ function FollowupEditForm({ followup, onDone }: FollowupEditFormProps) {
         >
           Voltar
         </Button>
-        <Button
-          type="submit"
-          loading={update.isPending}
-          disabled={!dueAt || trimmed.length < 5}
-        >
+        <Button type="submit" loading={update.isPending}>
           Salvar alterações
         </Button>
       </div>

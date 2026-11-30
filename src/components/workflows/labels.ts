@@ -49,26 +49,12 @@ export const SURRENDER_ACTION_LABELS: Record<string, string> = {
   delivery: "Entrega do animal confirmada pelo solicitante",
   receipt: "Recebimento do animal confirmado pela ONG",
 };
-export const SPECIES_LABELS: Record<string, string> = {
-  dog: "Cachorro",
-  cat: "Gato",
-  bird: "Ave",
-  rabbit: "Coelho",
-  reptile: "Réptil",
-  small_mammal: "Pequeno mamífero",
-  other: "Outro",
-};
-export const SEX_LABELS: Record<string, string> = {
-  female: "Fêmea",
-  male: "Macho",
-  unknown: "Não sei",
-};
-export const SIZE_LABELS: Record<string, string> = {
-  small: "Pequeno",
-  medium: "Médio",
-  large: "Grande",
-  extra_large: "Muito grande",
-};
+// Animal labels are shared with the animal forms so every screen matches.
+export {
+  SEX_LABELS,
+  SIZE_LABELS,
+  SPECIES_LABELS,
+} from "@/components/animals/animal-labels";
 export const options = (labels: Record<string, string>) =>
   Object.entries(labels).map(([value, label]) => ({ value, label }));
 /** Media ids from Go, read through the authenticated proxy. */

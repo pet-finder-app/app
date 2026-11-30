@@ -4,10 +4,16 @@ import {
   attributesDraftFrom,
   attributesInputFrom,
 } from "@/components/animals/animal-attributes-fields";
-import { SPECIES_LABELS } from "@/components/animals/animal-labels";
+import {
+  SEX_LABELS,
+  SIZE_LABELS,
+  SPECIES_LABELS,
+} from "@/components/animals/animal-labels";
 import { AnimalLifecyclePanel } from "@/components/animals/animal-lifecycle-panel";
 import {
   Button,
+  ChoiceChips,
+  DateInput,
   FileInput,
   FormError,
   Input,
@@ -57,6 +63,22 @@ import { QueryStatus } from "./query-status";
 
 const sex = z.enum(["male", "female", "unknown"]);
 const size = z.enum(["small", "medium", "large", "extra_large"]);
+type AnimalSize = z.output<typeof size>;
+/** Porte has no "unknown" in Go, so a new animal starts without one. */
+type EditorDraft = Omit<AnimalDraftInput, "size"> & { size: AnimalSize | "" };
+
+const SPECIES_OPTIONS = ANIMAL_SPECIES.map((value) => ({
+  value,
+  label: SPECIES_LABELS[value],
+}));
+const SEX_OPTIONS = sex.options.map((value) => ({
+  value,
+  label: SEX_LABELS[value],
+}));
+const SIZE_OPTIONS = size.options.map((value) => ({
+  value,
+  label: SIZE_LABELS[value],
+}));
 function AnimalEditor({
   initial,
   organization,
@@ -77,13 +99,13 @@ function AnimalEditor({
     enabled: Boolean(isPrivate && !initial),
   });
   const [savedId, setSavedId] = useState(initial?.id);
-  const [draft, setDraft] = useState<AnimalDraftInput>({
+  const [draft, setDraft] = useState<EditorDraft>({
     name: initial?.name ?? "",
     species: animalSpeciesSchema
       .catch("other")
       .parse(initial?.species ?? "dog"),
     sex: sex.parse(initial?.sex ?? "unknown"),
-    size: size.parse(initial?.size ?? "medium"),
+    size: initial ? size.catch("medium").parse(initial.size) : "",
     description: initial?.description ?? "",
     breed: initial?.breed ?? "",
     approximateBirthDate: initial?.birthDate ?? undefined,
@@ -118,10 +140,19 @@ function AnimalEditor({
     event.preventDefault();
     if (isPending) return;
     setError(null);
+    const chosenSize = draft.size;
+    if (!chosenSize) {
+      setError("Escolha o porte do animal.");
+      return;
+    }
     try {
       const animal = await save.mutateAsync({
         id: savedId,
-        animal: { ...draft, attributes: attributesInputFrom(attributes) },
+        animal: {
+          ...draft,
+          size: chosenSize,
+          attributes: attributesInputFrom(attributes),
+        },
       });
       setSavedId(animal.id);
       if (photo) {
@@ -185,50 +216,32 @@ function AnimalEditor({
           value={draft.name}
           onChange={(event) => setDraft({ ...draft, name: event.target.value })}
         />
-        <Select
+        <ChoiceChips
           id="animal-species"
           labelIcon={PawPrint}
           label="Espécie"
+          required
           value={draft.species}
-          options={ANIMAL_SPECIES.map((value) => ({
-            value,
-            label: SPECIES_LABELS[value],
-          }))}
-          onValueChange={(selected) =>
-            setDraft({
-              ...draft,
-              species: animalSpeciesSchema.parse(selected),
-            })
-          }
+          options={SPECIES_OPTIONS}
+          onValueChange={(species) => setDraft({ ...draft, species })}
         />
-        <Select
+        <ChoiceChips
           id="animal-sex"
           labelIcon={VenusAndMars}
           label="Sexo"
+          required
           value={draft.sex}
-          options={[
-            { value: "unknown", label: "Não informado" },
-            { value: "male", label: "Macho" },
-            { value: "female", label: "Fêmea" },
-          ]}
-          onValueChange={(selected) =>
-            setDraft({ ...draft, sex: sex.parse(selected) })
-          }
+          options={SEX_OPTIONS}
+          onValueChange={(selected) => setDraft({ ...draft, sex: selected })}
         />
-        <Select
+        <ChoiceChips
           id="animal-size"
           labelIcon={Ruler}
           label="Porte"
+          required
           value={draft.size}
-          options={[
-            { value: "small", label: "Pequeno" },
-            { value: "medium", label: "Médio" },
-            { value: "large", label: "Grande" },
-            { value: "extra_large", label: "Muito grande" },
-          ]}
-          onValueChange={(selected) =>
-            setDraft({ ...draft, size: size.parse(selected) })
-          }
+          options={SIZE_OPTIONS}
+          onValueChange={(selected) => setDraft({ ...draft, size: selected })}
         />
         <Input
           id="animal-breed"
@@ -240,16 +253,16 @@ function AnimalEditor({
             setDraft({ ...draft, breed: event.target.value })
           }
         />
-        <Input
+        <DateInput
           id="animal-birth"
           labelIcon={Cake}
           label="Nascimento aproximado (opcional)"
-          type="date"
+          max={new Date().toISOString().slice(0, 10)}
           value={draft.approximateBirthDate ?? ""}
-          onChange={(event) =>
+          onValueChange={(nextValue) =>
             setDraft({
               ...draft,
-              approximateBirthDate: event.target.value || undefined,
+              approximateBirthDate: nextValue || undefined,
             })
           }
         />
@@ -347,7 +360,19 @@ function AnimalEditor({
       {initial &&
       initial.status !== "archived" &&
       organization?.id === initial.responsibleOrganizationId ? (
-        <div className="mt-4 flex flex-col gap-3">
+        <form
+          className="mt-4 flex flex-col gap-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            if (status.isPending) return;
+            status.mutate({
+              id: initial.id,
+              status:
+                initial.status === "available" ? "unavailable" : "available",
+              reason,
+            });
+          }}
+        >
           <Input
             id="animal-status-reason"
             label="Motivo da alteração de disponibilidade"
@@ -357,19 +382,7 @@ function AnimalEditor({
             value={reason}
             onChange={(event) => setReason(event.target.value)}
           />
-          <Button
-            variant="outline"
-            loading={status.isPending}
-            disabled={reason.trim().length < 5}
-            onClick={() =>
-              status.mutate({
-                id: initial.id,
-                status:
-                  initial.status === "available" ? "unavailable" : "available",
-                reason,
-              })
-            }
-          >
+          <Button type="submit" variant="outline" loading={status.isPending}>
             {initial.status === "available"
               ? "Marcar como indisponível"
               : "Publicar como disponível"}
@@ -380,7 +393,7 @@ function AnimalEditor({
           {status.isSuccess ? (
             <p role="status">Disponibilidade atualizada.</p>
           ) : null}
-        </div>
+        </form>
       ) : null}
     </>
   );

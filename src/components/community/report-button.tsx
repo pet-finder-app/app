@@ -91,7 +91,6 @@ export function ReportButton({ targetType, targetId }: ReportButtonProps) {
                 type="submit"
                 loading={report.isPending}
                 loadingLabel="Enviando…"
-                disabled={reason.trim().length < 10}
               >
                 Enviar denúncia
               </Button>

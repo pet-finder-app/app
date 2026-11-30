@@ -1,6 +1,7 @@
 import type { LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 import { cn } from "./cn";
+import { ValidationScope } from "./validation-scope";
 
 /** Shared field labels, hints, and accessible error associations. Tone selects colors appropriate to the surrounding surface. */
 
@@ -22,11 +23,11 @@ export const fieldHintClass: Record<FieldTone, string> = {
 
 /** Thin border, subtle shadow, and a primary focus ring. */
 const fieldControlBase =
-  "w-full rounded-2xl border border-border-light bg-white px-4 py-3 text-sm text-neutral-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors placeholder:text-neutral-600 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 disabled:opacity-60";
+  "w-full rounded-2xl border border-border-light bg-white px-4 py-3 text-sm text-neutral-900 shadow-[0_1px_2px_rgba(15,23,42,0.04)] transition-colors placeholder:text-neutral-600 focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 data-[invalid]:border-red-500 data-[invalid]:ring-2 data-[invalid]:ring-red-400 disabled:opacity-60";
 
 /** Dark-border variant without a shadow. */
 const fieldControlBrutal =
-  "w-full rounded-xl border border-neutral-900 bg-white px-4 py-3 text-sm text-neutral-900 transition-colors placeholder:text-neutral-600 focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 disabled:opacity-60";
+  "w-full rounded-xl border border-neutral-900 bg-white px-4 py-3 text-sm text-neutral-900 transition-colors placeholder:text-neutral-600 focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:outline-none aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 data-[invalid]:border-red-500 data-[invalid]:ring-2 data-[invalid]:ring-red-400 disabled:opacity-60";
 
 /** Authentication field variant with a dark border for contrast on green surfaces. */
 const fieldControlPrimary = fieldControlBase
@@ -38,7 +39,7 @@ const fieldControlPrimary = fieldControlBase
 
 export const fieldControlClass: Record<FieldTone, string> = {
   photo:
-    "min-h-13 w-full rounded-[0.625rem] border border-border-light bg-bg-white px-3.5 py-3 text-base text-text transition-colors placeholder:text-text/55 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 disabled:opacity-60",
+    "min-h-13 w-full rounded-[0.625rem] border border-border-light bg-bg-white px-3.5 py-3 text-base text-text transition-colors placeholder:text-text/55 focus-visible:border-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary aria-[invalid=true]:border-red-500 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-red-400 data-[invalid]:border-red-500 data-[invalid]:ring-2 data-[invalid]:ring-red-400 disabled:opacity-60",
   primary: fieldControlPrimary,
   light: fieldControlBase,
   brutal: fieldControlBrutal,
@@ -67,7 +68,11 @@ export function useFieldA11y({
   errorId,
 }: Pick<FieldBaseProps, "id" | "hint" | "invalid" | "errorId">) {
   const hintId = hint ? `${id}-hint` : undefined;
-  const describedBy = [hintId, invalid ? errorId : undefined]
+  const describedBy = [
+    hintId,
+    `${id}-validation`,
+    invalid ? errorId : undefined,
+  ]
     .filter(Boolean)
     .join(" ");
   return {
@@ -113,7 +118,18 @@ export function Field({
   );
 
   return (
-    <div className={cn("flex flex-col gap-1.5", className)}>
+    <ValidationScope
+      controlId={id}
+      tone={tone}
+      className={cn("gap-1.5", className)}
+      after={
+        hint ? (
+          <p id={hintId} className={fieldHintClass[tone]}>
+            {hint}
+          </p>
+        ) : null
+      }
+    >
       {labelAsSpan ? (
         <span className={isLabelHidden ? "sr-only" : fieldLabelClass[tone]}>
           {labelContent}
@@ -127,11 +143,6 @@ export function Field({
         </label>
       )}
       {children}
-      {hint ? (
-        <p id={hintId} className={fieldHintClass[tone]}>
-          {hint}
-        </p>
-      ) : null}
-    </div>
+    </ValidationScope>
   );
 }

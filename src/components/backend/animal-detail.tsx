@@ -406,8 +406,8 @@ export function AnimalDetail({
             Quero adotar
           </h2>
           <p className="text-sm text-neutral-600">
-            Conte um pouco sobre você para a ONG. A conversa sobre a adoção é
-            mediada por ela.
+            Conte um pouco sobre você para a ONG. Depois do pedido, você e a ONG
+            conversam pelo chat do Petfinder.
           </p>
           {viewerApplication?.status === "withdrawn" ? (
             <p className="text-sm text-neutral-600">

@@ -3,6 +3,7 @@
 import { X } from "lucide-react";
 import {
   useEffect,
+  useEffectEvent,
   useId,
   useImperativeHandle,
   useRef,
@@ -23,8 +24,26 @@ type BottomSheetProps = {
   /** Centers the title, for short confirmation or status sheets. */
   align?: "start" | "center";
   isBusy?: boolean;
+  /**
+   * Adds a history entry while open, so the browser's Back button closes the
+   * sheet instead of leaving the page. Use it for sheets without links.
+   */
+  closeOnBack?: boolean;
   onClose: () => void;
 };
+
+/** History state key marking the entry a `closeOnBack` sheet added. */
+const SHEET_HISTORY_KEY = "petfinderSheet";
+const mountedHistorySheets = new Set<string>();
+
+function historySheetId(): unknown {
+  const state: unknown = window.history.state;
+  return typeof state === "object" &&
+    state !== null &&
+    SHEET_HISTORY_KEY in state
+    ? state[SHEET_HISTORY_KEY]
+    : undefined;
+}
 
 type SheetDrag = {
   pointerId: number;
@@ -42,6 +61,7 @@ export function BottomSheet({
   footer,
   align = "start",
   isBusy = false,
+  closeOnBack = false,
   onClose,
 }: BottomSheetProps) {
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -58,6 +78,9 @@ export function BottomSheet({
     document.body.style.overflow = "hidden";
     dialog.dataset.state = "entering";
     dialog.showModal();
+    // showModal focuses the drag handle, whose focus ring looked like a
+    // stray outline; start on the dialog and let Tab reach the controls.
+    dialog.focus();
     return () => {
       if (closeTimerRef.current !== null)
         window.clearTimeout(closeTimerRef.current);
@@ -91,6 +114,37 @@ export function BottomSheet({
   }
 
   useImperativeHandle(ref, () => ({ close: () => handleClose(true) }));
+
+  const handleBack = useEffectEvent(() => handleClose(true));
+  useEffect(() => {
+    if (!closeOnBack) return;
+    mountedHistorySheets.add(id);
+    if (historySheetId() !== id) {
+      // Keep Next.js's own history fields so its router restores the page.
+      const state: unknown = window.history.state;
+      window.history.pushState(
+        {
+          ...(typeof state === "object" && state !== null ? state : {}),
+          [SHEET_HISTORY_KEY]: id,
+        },
+        "",
+      );
+    }
+    function handlePopState() {
+      if (historySheetId() !== id) handleBack();
+    }
+    window.addEventListener("popstate", handlePopState);
+    return () => {
+      window.removeEventListener("popstate", handlePopState);
+      mountedHistorySheets.delete(id);
+      // Deferred so a development remount keeps its entry. Closing with the
+      // X or Escape removes the entry the sheet added.
+      window.setTimeout(() => {
+        if (!mountedHistorySheets.has(id) && historySheetId() === id)
+          window.history.back();
+      }, 0);
+    };
+  }, [closeOnBack, id]);
 
   function handleDragStart(event: PointerEvent<HTMLButtonElement>) {
     const dialog = dialogRef.current;
@@ -157,6 +211,7 @@ export function BottomSheet({
   return (
     <dialog
       ref={dialogRef}
+      tabIndex={-1}
       className={styles.sheet}
       aria-labelledby={`${id}-title`}
       onClose={(event) => {
@@ -180,6 +235,12 @@ export function BottomSheet({
           handleClose();
       }}
       onCancel={(event) => {
+        event.preventDefault();
+        handleClose();
+      }}
+      onKeyDown={(event) => {
+        // Some browsers skip `cancel` after an earlier one was prevented.
+        if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         handleClose();
       }}

@@ -1,3 +1,4 @@
+import { AdminTabBar } from "@/components/admin/admin-tab-bar";
 import { AdopterTabBar } from "@/components/adopter/adopter-tab-bar";
 import { NotificationsButton } from "@/components/community/notifications-button";
 import { NgoTabBar } from "@/components/ngo/ngo-tab-bar";
@@ -10,6 +11,8 @@ type BackendShellProps = {
   title?: string;
   children: ReactNode;
   organization?: boolean;
+  /** Platform administration pages: admin navigation, no notifications. */
+  isAdmin?: boolean;
   hasNavigation?: boolean;
   /** Destination of the "Voltar" link at the left edge of the header. */
   backHref?: string;
@@ -31,6 +34,7 @@ export function BackendShell({
   titleAction,
   children,
   organization = false,
+  isAdmin = false,
   hasNavigation = true,
   backHref,
   isTitleHidden = false,
@@ -52,7 +56,7 @@ export function BackendShell({
         ) : null
       }
       headerAction={
-        hasNavigation ? (
+        hasNavigation && !isAdmin ? (
           <NotificationsButton
             href={
               organization ? "/ngo/notifications" : "/adopter/notifications"
@@ -109,7 +113,13 @@ export function BackendShell({
         </h1>
       ) : null}
       {children}
-      {hasNavigation ? organization ? <NgoTabBar /> : <AdopterTabBar /> : null}
+      {!hasNavigation ? null : isAdmin ? (
+        <AdminTabBar />
+      ) : organization ? (
+        <NgoTabBar />
+      ) : (
+        <AdopterTabBar />
+      )}
     </PageShell>
   );
 }

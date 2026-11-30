@@ -88,7 +88,25 @@ check on the chosen option. Pass `onValueChange(value)` instead of a native
 `onChange`. An option with an empty `value` is allowed (for "Não informado");
 `placeholder` shows while nothing is chosen. Inside a `BottomSheet`, the list
 renders within the modal dialog so it stays above the top layer. Never add a
-native `<select>`.
+native `<select>`. For short single-choice lists (species, sex, porte, yes/no),
+prefer `ChoiceChips`: native radios shown as wrapping chips, with `required`
+support and an option with an empty value for "Não informado".
+
+## Validation and dates
+
+Browser validation bubbles are English on many devices and missing on iOS.
+`Field` (and therefore `Input`, `Textarea`, `Select`, `FileInput`, …),
+`Checkbox` and `ChoiceChips` cancel the bubble and show a Portuguese message
+under the control (`validationMessageFor`), mark it with `data-invalid` and
+focus the first invalid control. Keep `required`, `minLength`, `type="email"`
+and similar attributes; do not disable submit buttons until a field is valid,
+because a disabled button explains nothing. Validate in the submit handler
+only what the attributes cannot express.
+
+Native date inputs follow the browser's locale (mm/dd/yyyy in English). Use
+`DateInput` (`dd/mm/aaaa`, ISO `YYYY-MM-DD` value) and `DateTimeInput`
+(`dd/mm/aaaa` + 24-hour `hh:mm`, local `YYYY-MM-DDTHH:mm` value) instead of
+`type="date"` or `type="datetime-local"`.
 
 ## Components
 
@@ -101,13 +119,15 @@ native `<select>`.
 | `StateCodeInput` | Two-letter state code (UF) with the "Ex.: SP" placeholder; keeps letters only, uppercased. Use it for every Go `state` / `state_code` field. |
 | `PasswordInput` | Reuses `Input` with an independent show/hide eye button. Supports the same tones, hints, and validation props. |
 | `Checkbox` | Accent-green checked box with a theme-black tick and an associated label that may contain links. |
+| `ChoiceChips` | Single choice as wrapping radio chips; use for short option lists instead of `Select`. |
+| `DateInput`, `DateTimeInput` | Brazilian date (and time) fields with masks and Portuguese range messages. |
 | `FileInput` | Single-file dropzone holding a real `File`: drag and drop or click/keyboard to browse, `accept` and `maxSize` checks with a Portuguese message, and a removable file card. |
 | `PhotoInput` | Multiple photo selection with previews and individual removal. |
 | `MediaInput` | Multiple photos/videos with previews; retain actual Files for multipart uploads. |
 | `FormError` | Always-mounted form alert; fields reference its id through errorId. |
 | `Card`, `CardTitle`, `CardDescription` | Shared content surfaces. Card tone controls the background. |
 | `Badge` | Neutral, informational, success, warning, and danger status labels. |
-| `BottomSheet` | Modal panel with a draggable handle, animated dismissal, focus management, scroll lock, an independently scrolling body, and an optional fixed footer. `align="center"` centers the title for short status sheets. Mount to open and unmount in `onClose`. |
+| `BottomSheet` | Modal panel with a draggable handle, animated dismissal, focus management, scroll lock, an independently scrolling body, and an optional fixed footer. `align="center"` centers the title for short status sheets. `closeOnBack` lets the browser's Back button close it (only for sheets without links). Escape always closes it. Mount to open and unmount in `onClose`. |
 | `MenuList`, `MenuLink`, `MenuButton` | Flat rows with a leading Lucide icon, left-aligned label, a top line on each row and a bottom line on the last; no shadow or outer border. `tone="danger"` for destructive rows; `title` adds a heading above the rows and drops the first row's top line. `MenuButton` takes a `description` line (e.g. a status) and keeps its `dialog` inside the row. |
 | `EmptyState` | Grey Lucide icon above a grey message, centered in the remaining page height. Use it when a list has no items. |
 | `LoadingState` | Grey spinner centered in the remaining page height, announced as "Carregando..." (static with reduced motion). Pass `hasPendingText={false}` to `QueryStatus` when using it. |

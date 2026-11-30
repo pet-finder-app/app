@@ -34,6 +34,10 @@
   pointer-events: none;
 }
 
+.sheet:focus {
+  outline: none;
+}
+
 .sheet::backdrop {
   background: rgb(21 19 22 / 40%);
 }
@@ -121,6 +125,9 @@
   padding: 0.25rem 0.25rem 1rem;
 }
 .footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
   border-top: 1px solid var(--color-border-light);
   padding: 0.75rem 0 calc(1rem + env(safe-area-inset-bottom));
 }

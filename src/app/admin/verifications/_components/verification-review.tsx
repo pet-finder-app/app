@@ -83,14 +83,17 @@ export function VerificationReview({ id }: VerificationReviewProps) {
               Enviada em {formatDate(item.verification.createdAt)}
             </span>
           </header>
-          {isEmptySnapshot(item.profile) ? null : (
-            <ReviewSection
-              icon={ClipboardList}
-              title="Dados no momento do envio"
-            >
+          <ReviewSection icon={ClipboardList} title="Dados no momento do envio">
+            {isEmptySnapshot(item.profile) ? (
+              <p className="text-sm text-neutral-600">
+                {item.organizationId
+                  ? "A ONG não tinha dados de perfil preenchidos quando enviou a solicitação."
+                  : "A pessoa não tinha preenchido os dados pessoais do perfil (CPF, nascimento, endereço) quando enviou a solicitação. Compare os documentos com o nome da conta acima."}
+              </p>
+            ) : (
               <ProfileSnapshot profile={item.profile} />
-            </ReviewSection>
-          )}
+            )}
+          </ReviewSection>
           {item.documents.length > 0 ? (
             <ReviewSection icon={FileText} title="Documentos">
               <ul className="flex flex-col gap-2">

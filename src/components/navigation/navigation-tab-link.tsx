@@ -17,6 +17,8 @@ export type NavigationTab = {
   href: `/${string}`;
   /** Visible label and accessible name for the navigation destination. */
   label: string;
+  /** Active only on this exact path, not on the pages below it. */
+  isExact?: boolean;
 } & (
   | { type: "icon"; icon: LucideIcon }
   | { type: "component"; component: ComponentType<NavigationTabComponentProps> }
@@ -41,7 +43,7 @@ export function NavigationTabLink({
   const pressFeedback = usePressFeedback();
   const active =
     pathname === tab.href ||
-    (tab.href !== "/" && pathname.startsWith(`${tab.href}/`));
+    (!tab.isExact && tab.href !== "/" && pathname.startsWith(`${tab.href}/`));
 
   return (
     <Link

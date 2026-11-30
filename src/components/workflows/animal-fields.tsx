@@ -1,9 +1,15 @@
 "use client";
-import { Input, Select, StateCodeInput, Textarea } from "@/components/ui";
+import {
+  ChoiceChips,
+  DateInput,
+  Input,
+  StateCodeInput,
+  Textarea,
+} from "@/components/ui";
 import type { SurrenderAnimalInput } from "@/lib/api/workflows";
 import type { AnimalRequest } from "@/lib/backend/contracts";
 import { z } from "zod";
-import { options, SEX_LABELS, SIZE_LABELS, SPECIES_LABELS } from "./labels";
+import { SEX_LABELS, SIZE_LABELS, SPECIES_LABELS } from "./labels";
 
 const speciesSchema = z.enum([
   "dog",
@@ -16,12 +22,24 @@ const speciesSchema = z.enum([
 ]);
 const sexSchema = z.enum(["female", "male", "unknown"]);
 const sizeSchema = z.enum(["small", "medium", "large", "extra_large"]);
+const chipOptions = <T extends string>(
+  values: readonly T[],
+  labels: Record<string, string>,
+) => values.map((value) => ({ value, label: labels[value] ?? value }));
+const SPECIES_OPTIONS = chipOptions(speciesSchema.options, SPECIES_LABELS);
+const SEX_OPTIONS = chipOptions(sexSchema.options, SEX_LABELS);
+const SIZE_OPTIONS = chipOptions(sizeSchema.options, SIZE_LABELS);
 
-export const EMPTY_ANIMAL: SurrenderAnimalInput = {
+/** Form copy of the animal; porte stays empty until the person picks one. */
+export type AnimalFieldsValue = Omit<SurrenderAnimalInput, "size"> & {
+  size: SurrenderAnimalInput["size"] | "";
+};
+
+export const EMPTY_ANIMAL: AnimalFieldsValue = {
   name: "",
   species: "dog",
   sex: "unknown",
-  size: "medium",
+  size: "",
   description: "",
   breed: "",
   approximateBirthDate: "",
@@ -31,9 +49,7 @@ export const EMPTY_ANIMAL: SurrenderAnimalInput = {
 };
 
 /** Editable copy of a snapshot Go stored; extra attributes are preserved. */
-export function animalFromSnapshot(
-  snapshot: AnimalRequest,
-): SurrenderAnimalInput {
+export function animalFromSnapshot(snapshot: AnimalRequest): AnimalFieldsValue {
   const attributes = snapshot.attributes
     ? Object.fromEntries(
         Object.entries(snapshot.attributes).filter(
@@ -60,13 +76,19 @@ export function animalFromSnapshot(
   };
 }
 
-/** Drop empty optional text so Go's length and date checks only see values. */
+/**
+ * Drop empty optional text so Go's length and date checks only see values.
+ * Returns null while the porte is still unchosen.
+ */
 export function cleanAnimal(
-  animal: SurrenderAnimalInput,
-): SurrenderAnimalInput {
+  animal: AnimalFieldsValue,
+): SurrenderAnimalInput | null {
   const optional = (value: string | undefined) => value?.trim() || undefined;
+  const size = animal.size;
+  if (!size) return null;
   return {
     ...animal,
+    size,
     name: animal.name.trim(),
     description: animal.description.trim(),
     breed: optional(animal.breed),
@@ -83,8 +105,8 @@ export function cleanAnimal(
 
 type AnimalFieldsProps = {
   idPrefix: string;
-  value: SurrenderAnimalInput;
-  onChange: (value: SurrenderAnimalInput) => void;
+  value: AnimalFieldsValue;
+  onChange: (value: AnimalFieldsValue) => void;
 };
 
 /** Animal snapshot fields of a surrender request, with Go's limits. */
@@ -101,38 +123,30 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
         value={value.name}
         onChange={(event) => onChange({ ...value, name: event.target.value })}
       />
-      <Select
+      <ChoiceChips
         id={`${idPrefix}-species`}
         label="Espécie"
+        required
         value={value.species}
-        onValueChange={(selected) =>
-          onChange({
-            ...value,
-            species: speciesSchema.parse(selected),
-          })
-        }
-        options={options(SPECIES_LABELS)}
+        options={SPECIES_OPTIONS}
+        onValueChange={(species) => onChange({ ...value, species })}
       />
-      <div className="grid grid-cols-2 gap-3">
-        <Select
-          id={`${idPrefix}-sex`}
-          label="Sexo"
-          value={value.sex}
-          onValueChange={(selected) =>
-            onChange({ ...value, sex: sexSchema.parse(selected) })
-          }
-          options={options(SEX_LABELS)}
-        />
-        <Select
-          id={`${idPrefix}-size`}
-          label="Porte"
-          value={value.size}
-          onValueChange={(selected) =>
-            onChange({ ...value, size: sizeSchema.parse(selected) })
-          }
-          options={options(SIZE_LABELS)}
-        />
-      </div>
+      <ChoiceChips
+        id={`${idPrefix}-sex`}
+        label="Sexo"
+        required
+        value={value.sex}
+        options={SEX_OPTIONS}
+        onValueChange={(sex) => onChange({ ...value, sex })}
+      />
+      <ChoiceChips
+        id={`${idPrefix}-size`}
+        label="Porte"
+        required
+        value={value.size}
+        options={SIZE_OPTIONS}
+        onValueChange={(size) => onChange({ ...value, size })}
+      />
       <Input
         id={`${idPrefix}-breed`}
         label="Raça (opcional)"
@@ -140,14 +154,13 @@ export function AnimalFields({ idPrefix, value, onChange }: AnimalFieldsProps) {
         value={value.breed ?? ""}
         onChange={(event) => onChange({ ...value, breed: event.target.value })}
       />
-      <Input
+      <DateInput
         id={`${idPrefix}-birth`}
-        type="date"
         label="Data aproximada de nascimento (opcional)"
         max={today}
         value={value.approximateBirthDate ?? ""}
-        onChange={(event) =>
-          onChange({ ...value, approximateBirthDate: event.target.value })
+        onValueChange={(nextValue) =>
+          onChange({ ...value, approximateBirthDate: nextValue })
         }
       />
       <Textarea
