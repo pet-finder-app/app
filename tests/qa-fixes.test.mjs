@@ -4,6 +4,8 @@ import "./resolve-app.mjs";
 
 const { ApiError, requestJson } = await import("../src/lib/api/client.ts");
 const { secureSocketUrl } = await import("../src/lib/api/use-chat-socket.ts");
+const { emailProblem, passwordProblem } =
+  await import("../src/components/auth/credential-rules.ts");
 const failWith = (t, status, payload) =>
   t.mock.method(globalThis, "fetch", async () =>
     Response.json(payload, { status }),
@@ -25,6 +27,15 @@ test("a generic 409 never suggests that an account already exists", async (t) =>
   failWith(t, 409, { title: "Conflict", status: 409 });
   const error = await requestJson("/api/backend/v1/x").catch((e) => e);
   assert.doesNotMatch(error.message, /cadastro já existe/);
+});
+
+test("credential rules mirror Go in Portuguese", () => {
+  assert.equal(emailProblem(""), "Informe seu e-mail.");
+  assert.match(emailProblem("ana@"), /e-mail válido/);
+  assert.equal(emailProblem(" ana@example.com "), null);
+  assert.match(passwordProblem("somenteletrasaqui"), /letra e um número/);
+  assert.match(passwordProblem("curta1"), /12 a 72/);
+  assert.equal(passwordProblem("senha-segura-123"), null);
 });
 
 test("chat ticket URLs stay as given outside secure pages", () => {

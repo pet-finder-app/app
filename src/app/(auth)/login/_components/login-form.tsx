@@ -2,6 +2,7 @@
 
 import { useAuthEmailDraft } from "@/components/auth/auth-email-draft";
 import { AuthPasswordInput } from "@/components/auth/auth-password-input";
+import { emailProblem } from "@/components/auth/credential-rules";
 import styles from "@/components/auth/photo-auth-layout.module.css";
 import { FormError } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
@@ -18,6 +19,7 @@ export function LoginForm({ destination }: LoginFormProps) {
   const router = useRouter();
   const [email, setEmail] = useAuthEmailDraft();
   const [password, setPassword] = useState("");
+  const [localError, setLocalError] = useState<string | null>(null);
   const login = useMutation({
     ...apiMutations.login(),
     onSuccess: async () => {
@@ -28,15 +30,19 @@ export function LoginForm({ destination }: LoginFormProps) {
     },
   });
   const isSubmitting = login.isPending;
-  const error = login.error?.message ?? null;
+  const error = localError ?? login.error?.message ?? null;
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    if (!isSubmitting) login.mutate({ email, password });
+    if (isSubmitting) return;
+    const problem =
+      emailProblem(email) ?? (password ? null : "Informe sua senha.");
+    setLocalError(problem);
+    if (!problem) login.mutate({ email: email.trim(), password });
   }
 
   return (
-    <form onSubmit={handleSubmit} className={styles.form}>
+    <form onSubmit={handleSubmit} noValidate className={styles.form}>
       <div className={styles.field}>
         <label htmlFor="email">E-mail</label>
         <input
