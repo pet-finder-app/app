@@ -42,8 +42,8 @@ const MODERATION_BADGES: Record<
   string,
   { label: string; tone: BadgeTone; icon: LucideIcon }
 > = {
-  pending: { label: "Em análise", tone: "warning", icon: Clock },
-  approved: { label: "Aprovada", tone: "success", icon: Check },
+  // Approved photos need no badge: they are simply in the gallery.
+  pending: { label: "Aguardando aprovação", tone: "warning", icon: Clock },
   rejected: { label: "Recusada", tone: "danger", icon: Ban },
 };
 
@@ -195,16 +195,18 @@ export function AnimalImageManager({
                     <span className="sr-only">Prévia indisponível</span>
                   </span>
                 )}
-                <Badge
-                  size="sm"
-                  tone={badge?.tone ?? "outline"}
-                  className="absolute top-1 left-1 px-1.5"
-                >
-                  {BadgeIcon ? (
-                    <BadgeIcon className={iconSize.sm} aria-hidden="true" />
-                  ) : null}
-                  {badge?.label ?? "Situação não informada"}
-                </Badge>
+                {badge ? (
+                  <Badge
+                    size="sm"
+                    tone={badge.tone}
+                    className="absolute top-1 left-1 px-1.5"
+                  >
+                    {BadgeIcon ? (
+                      <BadgeIcon className={iconSize.sm} aria-hidden="true" />
+                    ) : null}
+                    {badge.label}
+                  </Badge>
+                ) : null}
                 {busyImageId === image.id ? (
                   <span className="absolute inset-0 flex items-center justify-center bg-white/60">
                     <Loader2
@@ -216,7 +218,10 @@ export function AnimalImageManager({
                 ) : null}
                 <div className="absolute inset-x-1 bottom-1 flex justify-between gap-1">
                   <div className="flex gap-1">
-                    {canModerate && image.moderationStatus !== "approved" ? (
+                    {/* Only photos sent by the person who submitted the
+                        animal wait for the organization; Go approves the
+                        organization's own uploads at once. */}
+                    {canModerate && image.moderationStatus === "pending" ? (
                       <button
                         type="button"
                         disabled={isChanging}
@@ -235,7 +240,7 @@ export function AnimalImageManager({
                         />
                       </button>
                     ) : null}
-                    {canModerate && image.moderationStatus !== "rejected" ? (
+                    {canModerate && image.moderationStatus === "pending" ? (
                       <button
                         type="button"
                         disabled={isChanging}
@@ -316,12 +321,14 @@ export function AnimalImageManager({
       </div>
       <p id={UPLOAD_HINT_ID} className="text-xs text-neutral-600">
         Arraste fotos para cá ou toque em Adicionar. JPEG, PNG ou WebP de até 10
-        MB cada. Novas fotos ficam em análise antes de aparecer na galeria
-        pública.
+        MB cada.{" "}
+        {canModerate
+          ? "As fotos aparecem na galeria assim que enviadas."
+          : "Novas fotos aguardam a aprovação da ONG antes de aparecer na galeria pública."}
       </p>
-      {upload.isSuccess ? (
+      {upload.isSuccess && !canModerate ? (
         <p role="status" className="text-sm font-medium text-accent-tertiary">
-          Foto enviada para análise.
+          Foto enviada para a ONG aprovar.
         </p>
       ) : null}
       <FormError id="image-manager-error">

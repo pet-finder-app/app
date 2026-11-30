@@ -80,7 +80,12 @@ export function AnimalSummarySheet({
                     strokeWidth={1.75}
                     aria-hidden="true"
                   />
-                  Sem fotos aprovadas.
+                  {data.images.some(
+                    (image) =>
+                      image.moderationStatus === "pending" && !image.removedAt,
+                  )
+                    ? "As fotos aguardam aprovação da ONG."
+                    : "Este animal ainda não tem fotos."}
                 </div>
               )}
             </div>
