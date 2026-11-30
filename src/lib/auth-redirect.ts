@@ -4,6 +4,7 @@ const PUBLIC_PATHS = new Set([
   "/forgot-password",
   "/reset-password",
   "/terms",
+  "/privacy",
 ]);
 
 export function isPublicPath(pathname: string): boolean {

@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api/client";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/session";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import {
   legalDocumentSchema,
@@ -105,6 +106,9 @@ export const getCurrentMembership = cache(
 
 /** Public legal documents; no session is required to read them. */
 export async function getLegalDocument(kind: "terms" | "privacy") {
+  // Read per request: a build-time prerender cannot reach Go and would bake
+  // the "could not be loaded" state into the page.
+  await connection();
   try {
     const response = await fetchBackend(`/v1/legal/${kind}`);
     if (!response.ok) return null;
