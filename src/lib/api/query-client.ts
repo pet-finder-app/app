@@ -3,7 +3,14 @@ import { ApiError } from "./client";
 import { queryKeys } from "./keys";
 import type {} from "./meta";
 
-export function createQueryClient(): QueryClient {
+export type QueryClientHooks = {
+  /** Server-rendered data may have changed (e.g. refresh the router). */
+  onServerDataChanged?: () => void;
+  /** A mutation succeeded with a confirmation to show. */
+  onSuccessMessage?: (message: string) => void;
+};
+
+export function createQueryClient(hooks: QueryClientHooks = {}): QueryClient {
   const client = new QueryClient({
     queryCache: new QueryCache({
       onError: (error) => {
@@ -27,6 +34,8 @@ export function createQueryClient(): QueryClient {
         }
       },
       onSuccess: async (_data, _variables, _context, mutation) => {
+        if (mutation.meta?.successMessage)
+          hooks.onSuccessMessage?.(mutation.meta.successMessage);
         if (mutation.meta?.resetsSession) {
           await client.cancelQueries();
           client.clear();
@@ -45,6 +54,9 @@ export function createQueryClient(): QueryClient {
             client.refetchQueries({ queryKey, type: "active" }),
           ),
         );
+        // Pages also render Go data on the server (statuses, headers,
+        // badges); without this they stay stale until a reload.
+        if (keys.length) hooks.onServerDataChanged?.();
       },
     }),
     defaultOptions: {

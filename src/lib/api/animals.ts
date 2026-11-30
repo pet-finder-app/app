@@ -221,7 +221,7 @@ export const animalMutations = {
   save: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("save"),
-      meta: lifecycleMeta,
+      meta: { ...lifecycleMeta, successMessage: "Animal salvo." },
       mutationFn: (input: { id?: string; animal: AnimalDraftInput }) => {
         if (!input.id)
           return requestData(
@@ -241,7 +241,7 @@ export const animalMutations = {
   archive: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("archive"),
-      meta: lifecycleMeta,
+      meta: { ...lifecycleMeta, successMessage: "Animal arquivado." },
       mutationFn: (input: { id: string; reason: string }) =>
         withConflictMessage(
           requestData(
@@ -255,7 +255,7 @@ export const animalMutations = {
   remove: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("delete"),
-      meta: deleteMeta,
+      meta: { ...deleteMeta, successMessage: "Animal removido." },
       mutationFn: (input: { id: string; reason: string }) =>
         withConflictMessage(
           requestData(
@@ -269,7 +269,7 @@ export const animalMutations = {
   assignOrganization: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("assign-organization"),
-      meta: lifecycleMeta,
+      meta: { ...lifecycleMeta, successMessage: "Animal encaminhado à ONG." },
       mutationFn: (input: {
         id: string;
         organizationId: string;
@@ -291,7 +291,7 @@ export const animalMutations = {
   uploadImage: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("image"),
-      meta: lifecycleMeta,
+      meta: { ...lifecycleMeta, successMessage: "Foto enviada." },
       mutationFn: async (input: {
         id: string;
         file: File;

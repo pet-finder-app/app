@@ -3,6 +3,7 @@ import { test } from "node:test";
 import "./resolve-app.mjs";
 
 const { ApiError, requestJson } = await import("../src/lib/api/client.ts");
+const { createQueryClient } = await import("../src/lib/api/query-client.ts");
 const { secureSocketUrl } = await import("../src/lib/api/use-chat-socket.ts");
 const { emailProblem, passwordProblem } =
   await import("../src/components/auth/credential-rules.ts");
@@ -27,6 +28,24 @@ test("a generic 409 never suggests that an account already exists", async (t) =>
   failWith(t, 409, { title: "Conflict", status: 409 });
   const error = await requestJson("/api/backend/v1/x").catch((e) => e);
   assert.doesNotMatch(error.message, /cadastro já existe/);
+});
+
+test("successful mutations announce their message and refresh server data", async () => {
+  const messages = [];
+  let refreshes = 0;
+  const client = createQueryClient({
+    onSuccessMessage: (text) => messages.push(text),
+    onServerDataChanged: () => refreshes++,
+  });
+  await client
+    .getMutationCache()
+    .build(client, {
+      mutationFn: async () => null,
+      meta: { invalidates: [["things"]], successMessage: "Feito." },
+    })
+    .execute(undefined);
+  assert.deepEqual(messages, ["Feito."]);
+  assert.equal(refreshes, 1);
 });
 
 test("credential rules mirror Go in Portuguese", () => {

@@ -335,7 +335,10 @@ export const accountMutations = {
   updatePersonalProfile: () =>
     mutationOptions({
       mutationKey: ["profile", "personal"],
-      meta: { invalidates: [queryKeys.session, queryKeys.profile] },
+      meta: {
+        invalidates: [queryKeys.session, queryKeys.profile],
+        successMessage: "Perfil salvo.",
+      },
       mutationFn: (input: { profile: PersonalProfileInput }) =>
         requestData(
           backendPath("/v1/me"),
@@ -350,7 +353,10 @@ export const accountMutations = {
   updateOrganizationProfile: () =>
     mutationOptions({
       mutationKey: ["organizations", "profile"],
-      meta: { invalidates: [queryKeys.organizations, queryKeys.session] },
+      meta: {
+        invalidates: [queryKeys.organizations, queryKeys.session],
+        successMessage: "Perfil da ONG salvo.",
+      },
       mutationFn: (input: {
         id: string;
         changes: {
