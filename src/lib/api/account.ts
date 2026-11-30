@@ -309,7 +309,7 @@ export function accountErrorMessage(
     if (action === "delete" && error.status === 403)
       return "Senha incorreta. Confira a senha e tente novamente.";
     if (action === "delete" && error.status === 409)
-      return "Você é a única pessoa que administra uma ONG. Transfira a gestão para outro membro (com permissão de gerenciar membros) antes de excluir sua conta.";
+      return "Você é a única pessoa que administra uma ONG. Transfira a gestão para outro membro (com permissão de gerenciar membros) antes de desativar sua conta.";
     if (action === "organization" && error.status === 409)
       return "Esse endereço da ONG já está em uso. Escolha outro.";
     if (error.status === 422 || error.status === 400)
