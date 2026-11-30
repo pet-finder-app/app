@@ -107,7 +107,7 @@ export function useChatSocket(conversationId: string) {
           { ...jsonBody({}), signal: controller.signal },
         );
         if (disposed) return;
-        socket = new WebSocket(ticket.url, [
+        socket = new WebSocket(secureSocketUrl(ticket.url), [
           ticket.subprotocol,
           `ticket.${ticket.ticket}`,
         ]);
@@ -208,4 +208,14 @@ export function useChatSocket(conversationId: string) {
   }, []);
 
   return { status, send };
+}
+
+/**
+ * Browsers refuse `ws://` from an HTTPS page, so a ticket URL built behind a
+ * TLS-terminating proxy is upgraded to `wss://` when the page itself is secure.
+ */
+export function secureSocketUrl(url: string): string {
+  if (typeof window === "undefined" || window.location.protocol !== "https:")
+    return url;
+  return url.replace(/^ws:\/\//i, "wss://");
 }
