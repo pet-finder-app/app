@@ -46,11 +46,15 @@ test("report queue pages with Go's total and keeps the reporter name", async (t)
       page: { page, page_size: 1, total: 2 },
     });
   });
-  const result = await client.fetchInfiniteQuery(reportQueueOptions);
+  const options = reportQueueOptions();
+  const result = await client.fetchInfiniteQuery(options);
   assert.equal(result.pages[0].items[0].reporterName, "Ana");
   assert.equal(result.pages[0].items[0].postId, "post");
-  assert.equal(reportQueueOptions.getNextPageParam(result.pages[0]), 2);
+  assert.equal(options.getNextPageParam(result.pages[0]), 2);
   assert.match(requested[0], /^\/api\/backend\/v1\/reports\?page=1&/);
+  assert.match(requested[0], /status=active/);
+  await client.fetchInfiniteQuery(reportQueueOptions("closed"));
+  assert.match(requested.at(-1), /status=closed/);
 });
 
 test("closing a report PATCHes status and resolution and refreshes reports", async (t) => {
