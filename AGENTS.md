@@ -93,14 +93,22 @@ workflows. Do not implement missing backend features in Next.js.
   `can_manage_applications` members, linked from `/ngo/manage`.
   Personal verification only grants a `VerifiedBadge` (on `/me` and in the
   NGO's application views); it does not gate any action. Administrators review
-  personal and organization evidence at `/admin/verifications` and triage open
-  moderation reports at `/admin/reports` (`platform_admin` only).
+  personal and organization evidence at `/admin/verifications` and triage
+  moderation reports (active, new, investigating or closed history) at
+  `/admin/reports`; `/admin` summarizes what is pending (`platform_admin` only).
 - `/pets/[id]` uses Go animals and approved image URLs. Its carousel supports an
-  opt-in full-screen viewer separate from Home's photo double-tap likes.
+  opt-in full-screen viewer separate from Home's photo double-tap likes. It is
+  readable without a session, like `/organizations/[id]` (`isOptionalAuthPath`):
+  the proxy and `SessionGuard` let visitors through and the pages use
+  `getOptionalUser()`. "Quero adotar" and "Entrar para seguir" go to
+  login/registration with `authUrl()` (adoption returns to
+  `/pets/{id}#quero-adotar`); any other action a visitor tries that Go refuses
+  with 401 sends them to login and back (`onAuthenticationRequired`).
 - Adoption applications, screening, decisions, messages, appointments, OTPs, and
   confirmations call existing Go routes. Appointment lists and details restore
   scheduling and confirmation history after reload. Application detail includes
-  accessible conversations; adopter withdrawal closes the linked conversation.
+  accessible conversations; withdrawal, rejection and cancellation close the
+  linked conversation, and Go posts each decision into it.
   Agreements are immutable Go records signed with e-mailed codes; follow-up
   reports come only from the adopter; surrenders and returns follow Go's
   statuses and handover codes. Do not invent workflow statuses or
@@ -131,7 +139,9 @@ workflows. Do not implement missing backend features in Next.js.
   them with `PUT /v1/me/organizations/{id}/membership`.
   NGO inventory uses `/v1/organizations/{id}/animals` with server status filters;
   advertiser inventory uses `/v1/me/animals`, independently of discovery.
-  Image moderation uses explicit publication permission from Go membership data.
+  Image moderation uses explicit publication permission from Go membership data;
+  Go approves photos that publishers upload themselves, so only photos sent by
+  the person who submitted an animal wait for approval.
 - Chat uses the Go WebSocket (`useChatSocket`). The browser never sees the
   access token: the proxy exchanges the HttpOnly session for a one-minute,
   conversation-scoped ticket (`POST /v1/conversations/{id}/ws-ticket`) offered
