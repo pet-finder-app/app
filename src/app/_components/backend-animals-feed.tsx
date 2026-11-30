@@ -41,6 +41,7 @@ export function AnimalsFeed({
           initialPostId={initialPostId}
           species={species}
           onSpeciesChange={setSpecies}
+          isUpdating={query.isPlaceholderData}
         />
       ) : null}
       {query.hasNextPage ? (
