@@ -132,7 +132,7 @@ export function FeedPost({
           />
         ) : (
           <div className="flex aspect-square items-center justify-center bg-secondary text-sm">
-            Foto indisponível
+            Ainda sem fotos
           </div>
         )}
         <div className="flex items-center justify-between gap-3 px-4">

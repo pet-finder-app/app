@@ -300,7 +300,7 @@ export const workflowMutations = {
   cancelApplication: () =>
     mutationOptions({
       mutationKey: ["applications", "cancel"],
-      meta: applicationMeta,
+      meta: { ...applicationMeta, successMessage: "Pedido cancelado." },
       mutationFn: (input: { id: string; reason: string }) =>
         withMessages(
           requestData(
@@ -317,7 +317,10 @@ export const workflowMutations = {
   createTemplate: (organizationId: string) =>
     mutationOptions({
       mutationKey: ["agreements", "template"],
-      meta: { invalidates: [workflowKeys.agreementTemplates(organizationId)] },
+      meta: {
+        invalidates: [workflowKeys.agreementTemplates(organizationId)],
+        successMessage: "Modelo salvo.",
+      },
       mutationFn: (input: { kind: AgreementKind; body: string }) =>
         withMessages(
           requestData(
@@ -336,7 +339,7 @@ export const workflowMutations = {
   createAgreement: () =>
     mutationOptions({
       mutationKey: ["agreements", "create"],
-      meta: agreementMeta,
+      meta: { ...agreementMeta, successMessage: "Termo criado." },
       mutationFn: (input: {
         subject: "application" | "surrender";
         id: string;
@@ -381,7 +384,7 @@ export const workflowMutations = {
   signAgreement: () =>
     mutationOptions({
       mutationKey: ["agreements", "sign"],
-      meta: agreementMeta,
+      meta: { ...agreementMeta, successMessage: "Termo assinado." },
       mutationFn: (input: { id: string; code: string; sha256: string }) =>
         withMessages(
           requestData(
@@ -399,7 +402,7 @@ export const workflowMutations = {
   scheduleFollowup: () =>
     mutationOptions({
       mutationKey: ["follow-ups", "schedule"],
-      meta: followupMeta,
+      meta: { ...followupMeta, successMessage: "Acompanhamento agendado." },
       mutationFn: (input: {
         applicationId: string;
         dueAt: string;
@@ -423,7 +426,7 @@ export const workflowMutations = {
   updateFollowup: () =>
     mutationOptions({
       mutationKey: ["follow-ups", "update"],
-      meta: followupMeta,
+      meta: { ...followupMeta, successMessage: "Acompanhamento atualizado." },
       mutationFn: (input: {
         id: string;
         dueAt?: string;
@@ -448,7 +451,7 @@ export const workflowMutations = {
   cancelFollowup: () =>
     mutationOptions({
       mutationKey: ["follow-ups", "cancel"],
-      meta: followupMeta,
+      meta: { ...followupMeta, successMessage: "Acompanhamento cancelado." },
       mutationFn: (input: { id: string; reason: string }) =>
         withMessages(
           requestData(
@@ -466,7 +469,7 @@ export const workflowMutations = {
   submitFollowupReport: () =>
     mutationOptions({
       mutationKey: ["follow-ups", "report"],
-      meta: followupMeta,
+      meta: { ...followupMeta, successMessage: "Relato enviado." },
       mutationFn: (input: {
         id: string;
         notes: string;
@@ -492,7 +495,7 @@ export const workflowMutations = {
   reviewFollowup: () =>
     mutationOptions({
       mutationKey: ["follow-ups", "review"],
-      meta: followupMeta,
+      meta: { ...followupMeta, successMessage: "Relato revisado." },
       mutationFn: (input: {
         id: string;
         decision: FollowupDecision;
@@ -513,7 +516,7 @@ export const workflowMutations = {
   createSurrender: () =>
     mutationOptions({
       mutationKey: ["surrenders", "create"],
-      meta: surrenderMeta,
+      meta: { ...surrenderMeta, successMessage: "Solicitação enviada." },
       mutationFn: (input: SurrenderInput) =>
         withMessages(
           requestData(
@@ -530,7 +533,7 @@ export const workflowMutations = {
   resubmitSurrender: () =>
     mutationOptions({
       mutationKey: ["surrenders", "resubmit"],
-      meta: surrenderMeta,
+      meta: { ...surrenderMeta, successMessage: "Solicitação reenviada." },
       mutationFn: (input: {
         id: string;
         animal?: SurrenderAnimalInput;
@@ -559,7 +562,7 @@ export const workflowMutations = {
   decideSurrender: () =>
     mutationOptions({
       mutationKey: ["surrenders", "decision"],
-      meta: surrenderMeta,
+      meta: { ...surrenderMeta, successMessage: "Decisão registrada." },
       mutationFn: (input: {
         id: string;
         decision: SurrenderDecisionValue;
@@ -580,7 +583,7 @@ export const workflowMutations = {
   cancelSurrender: () =>
     mutationOptions({
       mutationKey: ["surrenders", "cancel"],
-      meta: surrenderMeta,
+      meta: { ...surrenderMeta, successMessage: "Solicitação cancelada." },
       mutationFn: (input: { id: string; reason: string }) =>
         withMessages(
           requestData(
@@ -612,7 +615,7 @@ export const workflowMutations = {
   confirmHandover: () =>
     mutationOptions({
       mutationKey: ["surrenders", "handover"],
-      meta: handoverMeta,
+      meta: { ...handoverMeta, successMessage: "Entrega confirmada." },
       mutationFn: (input: {
         id: string;
         type: "delivery" | "receipt";

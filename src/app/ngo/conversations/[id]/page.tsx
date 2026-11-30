@@ -2,6 +2,7 @@ import { BackendShell } from "@/components/backend/backend-shell";
 import { ChatThread } from "@/components/backend/chat-thread";
 import { ConversationHeader } from "@/components/backend/conversation-header";
 import { internalBackHref } from "@/components/backend/internal-back-href";
+import { ReportButton } from "@/components/community/report-button";
 import { getCurrentOrganization, getCurrentUser } from "@/lib/backend/server";
 
 export default async function Page({
@@ -24,7 +25,10 @@ export default async function Page({
         conversationId={id}
         organizationId={organization?.id}
       />
-      <ChatThread id={id} userId={user.id} />
+      <div className="flex justify-end">
+        <ReportButton targetType="conversation" targetId={id} />
+      </div>
+      <ChatThread id={id} userId={user.id} organizationId={organization?.id} />
     </BackendShell>
   );
 }

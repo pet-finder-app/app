@@ -16,7 +16,11 @@ export default async function TermsPage() {
       </h1>
       {documents.map((document, index) =>
         document ? (
-          <article key={document.id} className="flex flex-col gap-2">
+          <article
+            key={document.id}
+            id={index === 0 ? "termos" : "privacidade"}
+            className="flex scroll-mt-16 flex-col gap-2"
+          >
             <h2 className="text-xl font-bold">{document.title}</h2>
             <p className="text-sm">
               Versão {document.version} · vigente desde{" "}

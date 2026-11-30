@@ -142,6 +142,10 @@ async function handle(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(wire),
       });
+      if (!upstream.ok && action === "register") {
+        const failure = await registrationFailure(upstream);
+        if (failure) return failure;
+      }
       if (!upstream.ok)
         return new NextResponse(upstream.body, {
           status: upstream.status,
@@ -302,3 +306,48 @@ async function handle(
   }
 }
 export { handle as GET, handle as POST };
+
+const PASSWORD_RULE =
+  "A senha deve ter de 12 a 72 caracteres, com pelo menos uma letra e um número.";
+
+/**
+ * Registration failures in Portuguese. A taken e-mail gets the same neutral
+ * answer as other refusals, so the form never confirms an account exists.
+ */
+async function registrationFailure(
+  upstream: Response,
+): Promise<NextResponse | null> {
+  const headers = { "Cache-Control": "no-store" };
+  if (upstream.status === 409)
+    return NextResponse.json(
+      {
+        message:
+          "Não foi possível concluir o cadastro com estes dados. Se você já tem uma conta, entre ou recupere sua senha.",
+      },
+      { status: 400, headers },
+    );
+  if (upstream.status !== 422) return null;
+  const payload: unknown = await upstream.json().catch(() => null);
+  const errors =
+    typeof payload === "object" &&
+    payload !== null &&
+    "errors" in payload &&
+    typeof payload.errors === "object" &&
+    payload.errors !== null
+      ? Object.keys(payload.errors)
+      : [];
+  if (errors.some((key) => key.endsWith("password")))
+    return NextResponse.json(
+      { message: PASSWORD_RULE, field: "password" },
+      { status: 422, headers },
+    );
+  if (errors.some((key) => key.endsWith("email")))
+    return NextResponse.json(
+      { message: "Informe um e-mail válido.", field: "email" },
+      { status: 422, headers },
+    );
+  return NextResponse.json(
+    { message: "Revise os dados de cadastro." },
+    { status: 422, headers },
+  );
+}

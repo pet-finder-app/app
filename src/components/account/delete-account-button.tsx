@@ -50,7 +50,7 @@ export function DeleteAccountButton() {
         isOpen ? (
           <BottomSheet
             ref={sheetRef}
-            title="Excluir conta?"
+            title="Desativar conta?"
             isBusy={remove.isPending}
             onClose={() => setIsOpen(false)}
           >
@@ -91,7 +91,7 @@ export function DeleteAccountButton() {
                   className="min-h-11 flex-1 shadow-none!"
                   loading={remove.isPending}
                 >
-                  Excluir conta
+                  Desativar conta
                 </Button>
               </div>
             </form>
@@ -99,7 +99,7 @@ export function DeleteAccountButton() {
         ) : null
       }
     >
-      Excluir minha conta
+      Desativar minha conta
     </MenuButton>
   );
 }

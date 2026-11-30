@@ -4,7 +4,7 @@ import {
   FeedPost,
   type FeedPostItem as HomeFeedItem,
 } from "@/components/posts/feed-post";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import type { AnimalSpecies } from "@/lib/api/animals";
 import { PawPrint } from "lucide-react";
 import Image from "next/image";
@@ -36,6 +36,8 @@ type HomeFeedProps = {
   /** Controlled species filter; the parent refetches discovery with it. */
   species?: AnimalSpecies | null;
   onSpeciesChange?: (species: AnimalSpecies | null) => void;
+  /** A changed filter is loading; the previous list must not be shown. */
+  isUpdating?: boolean;
 };
 const PAGE_SIZE = 10;
 
@@ -54,6 +56,7 @@ export function HomeFeed({
   notices,
   species = initialFilters.species,
   onSpeciesChange,
+  isUpdating = false,
 }: HomeFeedProps) {
   const initialIndex =
     initialFilters.displayMode === "grid" && initialPostId
@@ -362,8 +365,10 @@ export function HomeFeed({
         onSpeciesChange={onSpeciesChange ? handleSpeciesChange : undefined}
       />
       {notices}
+      {isUpdating ? <LoadingState label="Atualizando animais..." /> : null}
       <ul
         ref={listRef}
+        hidden={isUpdating}
         className={
           displayMode === "grid"
             ? "grid grid-cols-3 gap-0.5"
@@ -389,7 +394,7 @@ export function HomeFeed({
             ),
           )}
       </ul>
-      {hasMore ? (
+      {isUpdating ? null : hasMore ? (
         <div ref={sentinelRef} className="flex justify-center p-6">
           <Button
             variant="outline"
@@ -406,7 +411,11 @@ export function HomeFeed({
         </p>
       ) : (
         <EmptyState icon={PawPrint}>
-          Nenhuma publicação para mostrar no momento.
+          {isLocationActive
+            ? "Nenhum animal disponível perto de você. Desative a localização nos filtros para ver animais de outras regiões."
+            : species
+              ? "Nenhum animal desta espécie disponível no momento. Experimente outro filtro."
+              : "Nenhuma publicação para mostrar no momento."}
         </EmptyState>
       )}
     </>
@@ -442,7 +451,7 @@ function HomeFeedGridItem({ item, onOpen }: HomeFeedGridItemProps) {
           />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center p-2 text-center text-xs text-text">
-            Foto indisponível
+            Ainda sem fotos
           </span>
         )}
       </button>

@@ -2,6 +2,7 @@ import { ApiError } from "@/lib/api/client";
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/session";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { connection } from "next/server";
 import { cache } from "react";
 import {
   legalDocumentSchema,
@@ -37,6 +38,26 @@ export const getCurrentUser = cache(async () => {
   if (!store.get(ACCESS_COOKIE) && !store.get(REFRESH_COOKIE))
     redirect("/login");
   return serverRequest("/v1/me", userResponseSchema);
+});
+
+/** The signed-in user on pages visitors may also read, or null. */
+export const getOptionalUser = cache(async () => {
+  const store = await cookies();
+  if (!store.get(ACCESS_COOKIE) && !store.get(REFRESH_COOKIE)) return null;
+  // Not serverRequest: an expired session reads the page as a visitor
+  // instead of redirecting to login.
+  const response = await fetchBackend(
+    "/v1/me",
+    {},
+    store.get(ACCESS_COOKIE)?.value,
+  );
+  if (response.status === 401) return null;
+  if (!response.ok)
+    throw new ApiError(
+      response.status,
+      "Não foi possível carregar os dados do serviço.",
+    );
+  return userResponseSchema.parse(await response.json());
 });
 
 export const getCurrentOrganization = cache(async () => {
@@ -105,6 +126,9 @@ export const getCurrentMembership = cache(
 
 /** Public legal documents; no session is required to read them. */
 export async function getLegalDocument(kind: "terms" | "privacy") {
+  // Read per request: a build-time prerender cannot reach Go and would bake
+  // the "could not be loaded" state into the page.
+  await connection();
   try {
     const response = await fetchBackend(`/v1/legal/${kind}`);
     if (!response.ok) return null;

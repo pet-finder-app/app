@@ -13,7 +13,6 @@ import {
   Building2,
   CirclePlus,
   ClipboardList,
-  Flag,
   HandCoins,
   HeartHandshake,
   Newspaper,
@@ -60,13 +59,8 @@ export default async function ProfilePage() {
       </MenuList>
       <MenuList title="Conta">
         {isPlatformAdmin(user) ? (
-          <MenuLink href="/admin/verifications" icon={ShieldCheck}>
-            Analisar verificações
-          </MenuLink>
-        ) : null}
-        {isPlatformAdmin(user) ? (
-          <MenuLink href="/admin/reports" icon={Flag}>
-            Analisar denúncias
+          <MenuLink href="/admin" icon={ShieldCheck}>
+            Administração
           </MenuLink>
         ) : null}
         <LogoutButton confirm menu />

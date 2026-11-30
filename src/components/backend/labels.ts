@@ -18,7 +18,9 @@ export const APPLICATION_STATUS_LABELS: Record<string, string> = {
   cancelled: "Cancelado",
 };
 export const VERIFICATION_LABELS: Record<string, string> = {
-  pending: "Em análise",
+  // Organizations start pending before any document is sent; the submission
+  // history says whether evidence is waiting for review.
+  pending: "Verificação pendente",
   verified: "ONG verificada",
   rejected: "Cadastro recusado",
   suspended: "Suspensa",
@@ -33,7 +35,7 @@ export const PERSONAL_VERIFICATION_LABELS: Record<string, string> = {
   rejected: "Verificação recusada",
 };
 export const SUBMISSION_STATUS_LABELS: Record<string, string> = {
-  submitted: "Enviada",
+  submitted: "Aguardando análise",
   under_review: "Em análise",
   approved: "Aprovada",
   rejected: "Recusada",

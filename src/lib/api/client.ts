@@ -3,6 +3,8 @@ export class ApiError extends Error {
   readonly field: string | undefined;
   readonly isInternal: boolean;
   readonly isAuthenticationFailure: boolean;
+  /** Go's machine-readable problem code, such as `animal_archived`. */
+  readonly code: string | undefined;
 
   constructor(
     status: number,
@@ -10,6 +12,7 @@ export class ApiError extends Error {
     field?: string,
     isInternal = true,
     isAuthenticationFailure = status === 401,
+    code?: string,
   ) {
     super(message);
     this.name = "ApiError";
@@ -17,6 +20,7 @@ export class ApiError extends Error {
     this.field = field;
     this.isInternal = isInternal;
     this.isAuthenticationFailure = isAuthenticationFailure;
+    this.code = code;
   }
 }
 
@@ -46,6 +50,7 @@ export async function requestJson(
   }
   if (!response.ok) {
     let field: string | undefined;
+    let code: string | undefined;
     let message = "Não foi possível concluir a solicitação.";
     if (typeof payload === "object" && payload !== null) {
       if ("message" in payload && typeof payload.message === "string")
@@ -60,12 +65,17 @@ export async function requestJson(
       else if (response.status === 404)
         message = "O registro solicitado não foi encontrado.";
       else if (response.status === 409)
+        // Neutral on purpose: it must not confirm that an account exists.
         message =
-          "A solicitação conflita com os dados atuais. Confira se o cadastro já existe.";
+          "Não foi possível concluir: a situação mudou ou a ação já foi feita. Atualize a página e confira.";
+      else if (response.status === 410)
+        message = "Este registro não está mais disponível.";
       else if ([400, 422].includes(response.status))
         message = "Revise os campos informados e tente novamente.";
       else if (response.status >= 500)
         message = "O serviço está indisponível. Tente novamente.";
+      if ("code" in payload && typeof payload.code === "string")
+        code = payload.code;
       if ("field" in payload && typeof payload.field === "string")
         field = payload.field;
       else if (
@@ -92,6 +102,7 @@ export async function requestJson(
           "title" in payload &&
           payload.title === "Invalid OTP"
         ),
+      code,
     );
   }
   return payload;

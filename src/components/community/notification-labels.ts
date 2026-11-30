@@ -10,6 +10,8 @@ export const NOTIFICATION_KINDS = [
   "followup",
   "followup_due",
   "verification",
+  "follower",
+  "animal_submission",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
@@ -58,6 +60,10 @@ const RESOLVERS: Record<
   // personal results to the person, organization results as a member.
   verification: (n) =>
     n.audience === "organization" ? "/ngo/settings" : "/me",
+  // Followers have no page of their own; the notification only informs.
+  follower: () => null,
+  // The subject is the referred animal, reviewed from its edit page.
+  animal_submission: (n) => `/ngo/pets/${segment(n.subjectId)}/edit`,
 };
 
 /** Where a notification's subject can be opened, or null when no page fits. */

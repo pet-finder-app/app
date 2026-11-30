@@ -25,7 +25,9 @@ type DailyBarsProps = {
 /** One measure per chart: 90 thin bars on a shared zero baseline. */
 function DailyBars({ id, title, days, metric, barClass }: DailyBarsProps) {
   const values = days.map((day) => day[metric]);
-  const max = Math.max(1, ...values);
+  const peakValue = Math.max(0, ...values);
+  // Scale against at least 1 so a quiet period does not divide by zero.
+  const max = Math.max(1, peakValue);
   const total = values.reduce((sum, value) => sum + value, 0);
   const peak = days.reduce<MetricDay | null>(
     (best, day) => (!best || day[metric] > best[metric] ? day : best),
@@ -43,30 +45,40 @@ function DailyBars({ id, title, days, metric, barClass }: DailyBarsProps) {
           Total: {numberFormat.format(total)}
         </span>
       </figcaption>
-      <div
-        role="img"
-        aria-label={summary}
-        className="flex h-24 items-end gap-px border-b border-neutral-400"
-      >
-        {days.map((day) => (
-          <div
-            key={day.date}
-            title={`${formatDay(day.date)}: ${numberFormat.format(day[metric])}`}
-            className="group relative flex h-full min-w-0 flex-1 items-end hover:bg-neutral-100"
-          >
+      {total === 0 ? (
+        <p
+          role="img"
+          aria-label={summary}
+          className="flex h-24 items-center justify-center rounded-xl bg-neutral-50 text-sm text-neutral-600"
+        >
+          Nenhum registro nos últimos {days.length} dias.
+        </p>
+      ) : (
+        <div
+          role="img"
+          aria-label={summary}
+          className="flex h-24 items-end gap-px border-b border-neutral-400"
+        >
+          {days.map((day) => (
             <div
-              className={`w-full rounded-t-sm ${barClass}`}
-              style={{
-                height: day[metric] ? `${(day[metric] / max) * 100}%` : 0,
-              }}
-            />
-          </div>
-        ))}
-      </div>
-      {days.length ? (
+              key={day.date}
+              title={`${formatDay(day.date)}: ${numberFormat.format(day[metric])}`}
+              className="group relative flex h-full min-w-0 flex-1 items-end hover:bg-neutral-100"
+            >
+              <div
+                className={`w-full rounded-t-sm ${barClass}`}
+                style={{
+                  height: day[metric] ? `${(day[metric] / max) * 100}%` : 0,
+                }}
+              />
+            </div>
+          ))}
+        </div>
+      )}
+      {days.length && total > 0 ? (
         <div className="flex justify-between text-xs text-neutral-600">
           <span>{formatDay(days[0].date)}</span>
-          <span>Máximo diário: {numberFormat.format(max)}</span>
+          <span>Máximo diário: {numberFormat.format(peakValue)}</span>
           <span>{formatDay(days[days.length - 1].date)}</span>
         </div>
       ) : null}

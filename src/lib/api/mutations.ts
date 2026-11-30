@@ -19,6 +19,7 @@ import {
   verificationRecordSchema,
 } from "@/lib/backend/contracts";
 import { toWire } from "@/lib/backend/wire";
+import { REPORT_SUBJECT_TYPES, type ContentReportInput } from "@/lib/report";
 import { mutationOptions } from "@tanstack/react-query";
 import { z } from "zod";
 import { jsonBody, requestData, requestJson } from "./client";
@@ -166,6 +167,9 @@ export async function uploadMedia(file: File, purpose: MediaPurpose) {
   return upload;
 }
 
+/** Verification documents already stored in Go, by the file picked. */
+const uploadedDocuments = new WeakMap<File, string>();
+
 /** Store a private verification document. */
 export function uploadDocument(file: File) {
   return uploadMedia(file, "document");
@@ -214,7 +218,10 @@ export const apiMutations = {
   updateProfile: () =>
     mutationOptions({
       mutationKey: mutationKeys.profile,
-      meta: { invalidates: [queryKeys.session, queryKeys.profile] },
+      meta: {
+        invalidates: [queryKeys.session, queryKeys.profile],
+        successMessage: "Perfil salvo.",
+      },
       mutationFn: (input: {
         name: string;
         phone: string;
@@ -229,7 +236,10 @@ export const apiMutations = {
   createOrganization: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("create"),
-      meta: { invalidates: [queryKeys.organizations, queryKeys.session] },
+      meta: {
+        invalidates: [queryKeys.organizations, queryKeys.session],
+        successMessage: "ONG cadastrada.",
+      },
       mutationFn: (input: OrganizationInput) =>
         requestData(
           backendPath("/v1/organizations"),
@@ -240,7 +250,10 @@ export const apiMutations = {
   updateOrganization: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("update"),
-      meta: { invalidates: [queryKeys.organizations, queryKeys.session] },
+      meta: {
+        invalidates: [queryKeys.organizations, queryKeys.session],
+        successMessage: "Dados da ONG salvos.",
+      },
       mutationFn: (input: {
         id: string;
         changes: Pick<
@@ -284,7 +297,10 @@ export const apiMutations = {
   inviteMember: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("invite"),
-      meta: { invalidates: [queryKeys.organizations] },
+      meta: {
+        invalidates: [queryKeys.organizations],
+        successMessage: "Convite enviado.",
+      },
       mutationFn: (input: {
         organizationId: string;
         email: string;
@@ -302,7 +318,10 @@ export const apiMutations = {
     mutationOptions({
       mutationKey: mutationKeys.organization("payment-details"),
       // A changed PIX key can return the organization to verification.
-      meta: { invalidates: [queryKeys.organizations, queryKeys.session] },
+      meta: {
+        invalidates: [queryKeys.organizations, queryKeys.session],
+        successMessage: "Dados de doação salvos.",
+      },
       mutationFn: (input: {
         organizationId: string;
         details: PaymentDetailsInput;
@@ -318,7 +337,10 @@ export const apiMutations = {
   respondToInvitation: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("respond-invitation"),
-      meta: { invalidates: [queryKeys.organizations] },
+      meta: {
+        invalidates: [queryKeys.organizations],
+        successMessage: "Resposta ao convite registrada.",
+      },
       mutationFn: (input: {
         organizationId: string;
         decision: "accepted" | "declined";
@@ -335,6 +357,7 @@ export const apiMutations = {
     mutationOptions({
       mutationKey: mutationKeys.verification("submit"),
       meta: {
+        successMessage: "Documentos enviados para análise.",
         invalidates: [
           ["verification"],
           queryKeys.profile,
@@ -348,8 +371,13 @@ export const apiMutations = {
         notes: string;
       }) => {
         const documents: string[] = [];
-        for (const file of input.files)
-          documents.push((await uploadDocument(file)).url);
+        for (const file of input.files) {
+          // A retry after a failed submission reuses finished uploads.
+          const url =
+            uploadedDocuments.get(file) ?? (await uploadDocument(file)).url;
+          uploadedDocuments.set(file, url);
+          documents.push(url);
+        }
         const path = input.organizationId
           ? `/v1/organizations/${encodeURIComponent(input.organizationId)}/verification-submissions`
           : "/v1/me/verification";
@@ -363,7 +391,10 @@ export const apiMutations = {
   reviewVerification: () =>
     mutationOptions({
       mutationKey: mutationKeys.verification("review"),
-      meta: { invalidates: [["verification"]] },
+      meta: {
+        invalidates: [["verification"]],
+        successMessage: "Decisão registrada.",
+      },
       mutationFn: (input: {
         id: string;
         decision: "under_review" | "approved" | "rejected";
@@ -380,7 +411,10 @@ export const apiMutations = {
   removeMember: () =>
     mutationOptions({
       mutationKey: mutationKeys.organization("remove-member"),
-      meta: { invalidates: [queryKeys.organizations] },
+      meta: {
+        invalidates: [queryKeys.organizations],
+        successMessage: "Membro removido.",
+      },
       mutationFn: (input: { organizationId: string; userId: string }) =>
         requestData(
           backendPath(
@@ -393,7 +427,7 @@ export const apiMutations = {
   saveAnimal: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("save"),
-      meta: feedMeta,
+      meta: { ...feedMeta, successMessage: "Animal salvo." },
       mutationFn: (input: { id?: string; animal: AnimalInput }) => {
         const changes = { ...input.animal };
         delete changes.organizationId;
@@ -411,7 +445,7 @@ export const apiMutations = {
   animalStatus: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("status"),
-      meta: feedMeta,
+      meta: { ...feedMeta, successMessage: "Situação do animal atualizada." },
       mutationFn: (input: {
         id: string;
         status:
@@ -431,7 +465,7 @@ export const apiMutations = {
   addImage: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("image"),
-      meta: feedMeta,
+      meta: { ...feedMeta, successMessage: "Foto enviada." },
       mutationFn: (input: {
         id: string;
         url: string;
@@ -451,7 +485,7 @@ export const apiMutations = {
   removeImage: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("remove-image"),
-      meta: feedMeta,
+      meta: { ...feedMeta, successMessage: "Foto removida." },
       mutationFn: (input: { id: string; imageId: string }) =>
         requestData(
           backendPath(
@@ -464,7 +498,7 @@ export const apiMutations = {
   moderateImage: () =>
     mutationOptions({
       mutationKey: mutationKeys.animal("moderate-image"),
-      meta: feedMeta,
+      meta: { ...feedMeta, successMessage: "Foto revisada." },
       mutationFn: (input: {
         id: string;
         imageId: string;
@@ -547,7 +581,7 @@ export const apiMutations = {
   createApplication: () =>
     mutationOptions({
       mutationKey: mutationKeys.application("create"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Pedido de adoção enviado." },
       mutationFn: (input: { animalId: string; introduction: string }) =>
         requestData(
           backendPath("/v1/applications"),
@@ -558,7 +592,7 @@ export const apiMutations = {
   screening: () =>
     mutationOptions({
       mutationKey: mutationKeys.application("screening"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Triagem salva." },
       mutationFn: (input: { id: string; answers: ScreeningInput }) =>
         requestData(
           backendPath(
@@ -571,7 +605,7 @@ export const apiMutations = {
   applicationDecision: () =>
     mutationOptions({
       mutationKey: mutationKeys.application("decision"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Decisão enviada ao adotante." },
       mutationFn: (input: {
         id: string;
         decision: "approved" | "rejected" | "needs_information";
@@ -588,7 +622,7 @@ export const apiMutations = {
   withdrawApplication: () =>
     mutationOptions({
       mutationKey: mutationKeys.application("withdraw"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Pedido retirado." },
       mutationFn: (input: { id: string; reason: string }) =>
         requestData(
           backendPath(
@@ -608,7 +642,7 @@ export const apiMutations = {
   createAppointment: () =>
     mutationOptions({
       mutationKey: mutationKeys.appointment("create"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Agendamento proposto." },
       mutationFn: (input: {
         applicationId: string;
         appointment: AppointmentInput;
@@ -624,7 +658,7 @@ export const apiMutations = {
   updateAppointment: () =>
     mutationOptions({
       mutationKey: mutationKeys.appointment("update"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Agendamento atualizado." },
       mutationFn: (input: {
         id: string;
         changes: Partial<Omit<AppointmentInput, "purpose">> & {
@@ -651,7 +685,7 @@ export const apiMutations = {
   confirmAppointment: () =>
     mutationOptions({
       mutationKey: mutationKeys.appointment("confirm"),
-      meta: workflowMeta,
+      meta: { ...workflowMeta, successMessage: "Confirmação registrada." },
       mutationFn: (input: {
         id: string;
         type: "delivery" | "receipt";
@@ -668,19 +702,18 @@ export const apiMutations = {
   report: () =>
     mutationOptions({
       mutationKey: mutationKeys.report("create"),
-      meta: { invalidates: [queryKeys.reports] },
-      mutationFn: (input: {
-        targetType: "pet" | "post";
-        targetId: string;
-        reason: string;
-      }) =>
+      meta: {
+        invalidates: [queryKeys.reports],
+        successMessage: "Denúncia enviada. Obrigado por avisar.",
+      },
+      mutationFn: (input: ContentReportInput) =>
         requestData(
           backendPath("/v1/reports"),
           reportSchema,
           body({
             category: "other",
             description: input.reason,
-            subjectType: input.targetType === "pet" ? "animal" : "post",
+            subjectType: REPORT_SUBJECT_TYPES[input.targetType],
             subjectId: input.targetId,
           }),
         ),
@@ -688,7 +721,10 @@ export const apiMutations = {
   updateReport: () =>
     mutationOptions({
       mutationKey: mutationKeys.report("update"),
-      meta: { invalidates: [queryKeys.reports] },
+      meta: {
+        invalidates: [queryKeys.reports],
+        successMessage: "Denúncia atualizada.",
+      },
       mutationFn: (input: {
         id: string;
         status: "investigating" | "resolved" | "dismissed";

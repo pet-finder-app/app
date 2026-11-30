@@ -351,20 +351,31 @@ export function verificationReviewOptions(id: string) {
   });
 }
 
-/** Open moderation reports, most urgent first; Go allows administrators only. */
-export const reportQueueOptions = infiniteQueryOptions({
-  queryKey: queryKeys.reportQueue,
-  initialPageParam: 1,
-  queryFn: ({ pageParam, signal }) =>
-    requestData(
-      backendPath(
-        `/v1/reports?${new URLSearchParams({ page: String(pageParam), page_size: "50" })}`,
+/** Moderation reports, most urgent first; Go allows administrators only. */
+/** Report filters Go accepts; `active` is every report still being handled. */
+export type ReportQueueStatus =
+  | "active"
+  | "closed"
+  | "open"
+  | "triaged"
+  | "investigating"
+  | "resolved"
+  | "dismissed";
+export function reportQueueOptions(status: ReportQueueStatus = "active") {
+  return infiniteQueryOptions({
+    queryKey: [...queryKeys.reportQueue, status],
+    initialPageParam: 1,
+    queryFn: ({ pageParam, signal }) =>
+      requestData(
+        backendPath(
+          `/v1/reports?${new URLSearchParams({ page: String(pageParam), page_size: "50", status })}`,
+        ),
+        collectionResponseListOpenReportsRowSchema,
+        { signal },
       ),
-      collectionResponseListOpenReportsRowSchema,
-      { signal },
-    ),
-  getNextPageParam: nextPageParam,
-});
+    getNextPageParam: nextPageParam,
+  });
+}
 export function reportOptions(id: string) {
   return queryOptions({
     queryKey: queryKeys.report(id),

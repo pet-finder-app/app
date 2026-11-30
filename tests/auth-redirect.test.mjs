@@ -55,3 +55,28 @@ test("only exact public routes, with optional trailing slashes, bypass protectio
   ])
     assert.equal(isPublicPath(path), false);
 });
+
+test("animal and NGO pages are readable without a session; nothing else is", async () => {
+  const { isOptionalAuthPath } = await import("../src/lib/auth-redirect.ts");
+  for (const path of ["/pets/pet-1", "/pets/pet-1/", "/organizations/org-1"])
+    assert.equal(isOptionalAuthPath(path), true, path);
+  for (const path of [
+    "/pets",
+    "/pets/pet-1/edit",
+    "/ngo/pets/pet-1",
+    "/organizations",
+    "/organizations/org-1/edit",
+    "/",
+  ])
+    assert.equal(isOptionalAuthPath(path), false, path);
+});
+
+test("auth links keep the page to return to, including the anchor", async () => {
+  const { authUrl, redirectPage } = await import("../src/lib/auth-redirect.ts");
+  assert.equal(authUrl("/login", "/"), "/login");
+  const url = authUrl("/register", "/pets/pet-1#quero-adotar");
+  assert.equal(
+    redirectPage(new URL(url, "http://app").searchParams.get("page")),
+    "/pets/pet-1#quero-adotar",
+  );
+});

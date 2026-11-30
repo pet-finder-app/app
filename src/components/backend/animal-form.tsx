@@ -134,12 +134,14 @@ function AnimalEditor({
           });
         } catch (error: unknown) {
           setError(
-            `O animal foi salvo, mas a foto não pôde ser enviada para análise. ${error instanceof Error ? error.message : "Tente novamente."}`,
+            `O animal foi salvo, mas a foto não pôde ser enviada. Salvar de novo atualiza o mesmo cadastro e tenta enviar a foto outra vez. ${error instanceof Error ? error.message : ""}`,
           );
           return;
         }
       }
-      router.push(`/pets/${animal.id}`);
+      // Replace, so going back does not reopen a filled form that would
+      // create a duplicate.
+      router.replace(`/pets/${animal.id}`);
       router.refresh();
     } catch (error: unknown) {
       setError(
@@ -316,7 +318,11 @@ function AnimalEditor({
             id="animal-photo"
             label="Foto do animal (opcional)"
             labelIcon={Camera}
-            hint="JPEG, PNG ou WebP de até 10 MB. A foto será analisada antes de aparecer na galeria pública."
+            hint={
+              isPrivate
+                ? "JPEG, PNG ou WebP de até 10 MB. A ONG aprova a foto antes de ela aparecer na galeria pública."
+                : "JPEG, PNG ou WebP de até 10 MB."
+            }
             accept={IMAGE_TYPES.join(",")}
             maxSize={MAX_UPLOAD_BYTES}
             disabled={isPending}
@@ -324,9 +330,18 @@ function AnimalEditor({
             onChange={setPhoto}
           />
         )}
+        {!initial && !isPrivate ? (
+          <p className="text-sm text-neutral-600">
+            Ao publicar, o animal fica disponível para adoção no feed.
+          </p>
+        ) : null}
         <FormError id="animal-save-error">{error}</FormError>
         <Button type="submit" loading={isPending}>
-          Salvar animal
+          {initial || savedId
+            ? "Salvar alterações"
+            : isPrivate
+              ? "Enviar para a ONG"
+              : "Publicar animal"}
         </Button>
       </form>
       {initial &&

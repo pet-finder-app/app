@@ -2,6 +2,10 @@
 
 import { useAuthEmailDraft } from "@/components/auth/auth-email-draft";
 import {
+  emailProblem,
+  passwordProblem,
+} from "@/components/auth/credential-rules";
+import {
   Button,
   Checkbox,
   FormError,
@@ -58,6 +62,24 @@ export function RegisterForm({ onBack, afterSignup = "/" }: RegisterFormProps) {
     setError(null);
     setErrorField(null);
 
+    if (!name.trim()) {
+      setError("Informe seu nome.");
+      setErrorField("name");
+      return;
+    }
+    const invalidEmail = emailProblem(email);
+    if (invalidEmail) {
+      setError(invalidEmail);
+      setErrorField("email");
+      return;
+    }
+    const invalidPassword = passwordProblem(password);
+    if (invalidPassword) {
+      setError(invalidPassword);
+      setErrorField("password");
+      return;
+    }
+
     if (password !== confirmPassword) {
       setError("As senhas não conferem.");
       setErrorField("confirmPassword");
@@ -93,7 +115,7 @@ export function RegisterForm({ onBack, afterSignup = "/" }: RegisterFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+    <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
       <Button
         variant="photo-back"
         size="sm"
@@ -145,7 +167,7 @@ export function RegisterForm({ onBack, afterSignup = "/" }: RegisterFormProps) {
         required
         minLength={12}
         placeholder="Senha"
-        hint="Mínimo de 12 caracteres, incluindo letras e números."
+        hint="De 12 a 72 caracteres, com pelo menos uma letra e um número."
         value={password}
         onChange={(event) => setPassword(event.target.value)}
         invalid={errorField === "password"}

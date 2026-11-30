@@ -244,7 +244,7 @@ export const communityMutations = {
   createPost: () =>
     mutationOptions({
       mutationKey: communityMutationKeys.post("create"),
-      meta: postMeta,
+      meta: { ...postMeta, successMessage: "Publicação criada." },
       mutationFn: (input: { organizationId: string; post: PostInput }) =>
         requestData(
           backendPath(
@@ -257,7 +257,7 @@ export const communityMutations = {
   updatePost: () =>
     mutationOptions({
       mutationKey: communityMutationKeys.post("update"),
-      meta: postMeta,
+      meta: { ...postMeta, successMessage: "Publicação salva." },
       mutationFn: (input: { id: string; post: PostInput }) =>
         requestData(
           backendPath(`/v1/posts/${encodeURIComponent(input.id)}`),
@@ -268,7 +268,7 @@ export const communityMutations = {
   deletePost: () =>
     mutationOptions({
       mutationKey: communityMutationKeys.post("delete"),
-      meta: postMeta,
+      meta: { ...postMeta, successMessage: "Publicação excluída." },
       mutationFn: (id: string) =>
         requestData(
           backendPath(`/v1/posts/${encodeURIComponent(id)}`),

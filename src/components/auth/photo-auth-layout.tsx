@@ -1,3 +1,4 @@
+import { authUrl } from "@/lib/auth-redirect";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import styles from "./photo-auth-layout.module.css";
@@ -17,11 +18,14 @@ export function PhotoAuthLayout({
   registration = false,
   heading = "Entrar",
   footer,
+  page = "/",
 }: {
   children: ReactNode;
   registration?: boolean;
   heading?: string;
   footer?: ReactNode;
+  /** Where sign-in or sign-up returns; kept when switching between them. */
+  page?: string;
 }) {
   return (
     <main
@@ -44,7 +48,7 @@ export function PhotoAuthLayout({
               {footer === undefined ? (
                 <>
                   Não possui uma conta?{" "}
-                  <Link href="/register">
+                  <Link href={authUrl("/register", page)}>
                     <strong>Crie uma aqui.</strong>
                   </Link>
                 </>

@@ -255,7 +255,16 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
     "animal" | "adopter" | "screening" | null
   >(null);
   const screeningSheet = useRef<BottomSheetHandle>(null);
+  const [isScreeningSaved, setIsScreeningSaved] = useState(false);
   const data = query.data;
+  // History is newest first; the request for more information is not a
+  // decision, so its message lives only in the history.
+  const informationRequest =
+    data?.application.status === "more_information_requested"
+      ? data.history.find(
+          (event) => event.toStatus === "more_information_requested",
+        )
+      : undefined;
   const isApplicant = data?.application.adopterId === userId;
   const canManage =
     !isApplicant &&
@@ -341,6 +350,36 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                   : "Abrir conversa com o adotante"}
             </LinkButton>
           ))}
+          {informationRequest ? (
+            <section
+              role="note"
+              className="flex flex-col gap-1.5 rounded-2xl border border-accent-tertiary bg-secondary p-4"
+            >
+              <h2 className="flex items-center gap-2 text-sm font-bold">
+                <Building2
+                  className="size-4 text-accent-tertiary"
+                  aria-hidden="true"
+                />
+                A ONG pediu mais informações
+              </h2>
+              {informationRequest.reason ? (
+                <p className="text-sm leading-relaxed whitespace-pre-line">
+                  {informationRequest.reason}
+                </p>
+              ) : null}
+              {isApplicant ? (
+                <p className="text-sm text-neutral-600">
+                  Responda na conversa ou edite a triagem abaixo. Ao salvar a
+                  triagem, o pedido volta para análise e a ONG é avisada.
+                </p>
+              ) : null}
+            </section>
+          ) : null}
+          {isScreeningSaved ? (
+            <p role="status" className="text-sm font-medium">
+              Respostas salvas. A ONG foi avisada.
+            </p>
+          ) : null}
           {data.application.decisionReason ? (
             <section className="flex flex-col gap-1.5 rounded-2xl bg-secondary p-4">
               <h2 className="flex items-center gap-2 text-sm font-bold">
@@ -423,7 +462,10 @@ export function ApplicationDetail({ id, access }: ApplicationDetailProps) {
                 id={id}
                 initial={answers}
                 isInSheet
-                onSaved={() => screeningSheet.current?.close()}
+                onSaved={() => {
+                  setIsScreeningSaved(true);
+                  screeningSheet.current?.close();
+                }}
               />
             </BottomSheet>
           ) : null}

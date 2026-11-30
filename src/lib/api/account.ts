@@ -309,7 +309,7 @@ export function accountErrorMessage(
     if (action === "delete" && error.status === 403)
       return "Senha incorreta. Confira a senha e tente novamente.";
     if (action === "delete" && error.status === 409)
-      return "Você é a única pessoa que administra uma ONG. Transfira a gestão para outro membro (com permissão de gerenciar membros) antes de excluir sua conta.";
+      return "Você é a única pessoa que administra uma ONG. Transfira a gestão para outro membro (com permissão de gerenciar membros) antes de desativar sua conta.";
     if (action === "organization" && error.status === 409)
       return "Esse endereço da ONG já está em uso. Escolha outro.";
     if (error.status === 422 || error.status === 400)
@@ -335,7 +335,10 @@ export const accountMutations = {
   updatePersonalProfile: () =>
     mutationOptions({
       mutationKey: ["profile", "personal"],
-      meta: { invalidates: [queryKeys.session, queryKeys.profile] },
+      meta: {
+        invalidates: [queryKeys.session, queryKeys.profile],
+        successMessage: "Perfil salvo.",
+      },
       mutationFn: (input: { profile: PersonalProfileInput }) =>
         requestData(
           backendPath("/v1/me"),
@@ -350,7 +353,10 @@ export const accountMutations = {
   updateOrganizationProfile: () =>
     mutationOptions({
       mutationKey: ["organizations", "profile"],
-      meta: { invalidates: [queryKeys.organizations, queryKeys.session] },
+      meta: {
+        invalidates: [queryKeys.organizations, queryKeys.session],
+        successMessage: "Perfil da ONG salvo.",
+      },
       mutationFn: (input: {
         id: string;
         changes: {

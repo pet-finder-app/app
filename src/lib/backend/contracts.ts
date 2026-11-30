@@ -888,6 +888,7 @@ export const chatCommandSchema = z
 export type ChatCommand = z.output<typeof chatCommandSchema>;
 
 export const problemSchema = z.object({
+  code: z.string().optional(),
   detail: z.string().optional(),
   errors: z.record(z.string(), z.unknown()).optional(),
   status: z.number(),

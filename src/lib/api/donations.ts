@@ -114,7 +114,10 @@ export const donationMutations = {
   report: () =>
     mutationOptions({
       mutationKey: ["donations", "report"],
-      meta: { invalidates: [donationKeys.all] },
+      meta: {
+        invalidates: [donationKeys.all],
+        successMessage: "Doação registrada.",
+      },
       mutationFn: ({ organizationId, ...donation }: ReportDonationInput) =>
         requestData(
           backendPath(
@@ -127,7 +130,10 @@ export const donationMutations = {
   decide: () =>
     mutationOptions({
       mutationKey: ["donations", "decision"],
-      meta: { invalidates: [donationKeys.all] },
+      meta: {
+        invalidates: [donationKeys.all],
+        successMessage: "Doação atualizada.",
+      },
       mutationFn: ({ donationId, ...decision }: DonationDecisionInput) =>
         requestData(
           backendPath(

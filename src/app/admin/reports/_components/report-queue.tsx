@@ -17,34 +17,80 @@ import { useQueryStates } from "nuqs";
 import { ReportBadges } from "./report-badges";
 import { REPORT_CATEGORY_LABELS, reportSubjects } from "./report-labels";
 import { ReportReview } from "./report-review";
-import { reportQueueParams, serializeReportQueueParams } from "./search-params";
+import {
+  reportQueueParams,
+  serializeReportQueueParams,
+  type ReportFilterStatus,
+} from "./search-params";
 
-/** Open moderation reports for platform administrators. */
+const FILTERS: { value: ReportFilterStatus; label: string; empty: string }[] = [
+  {
+    value: "active",
+    label: "Em andamento",
+    empty: "Nenhuma denúncia aguardando análise.",
+  },
+  { value: "open", label: "Novas", empty: "Nenhuma denúncia nova." },
+  {
+    value: "investigating",
+    label: "Em investigação",
+    empty: "Nenhuma denúncia em investigação.",
+  },
+  {
+    value: "closed",
+    label: "Histórico",
+    empty: "Nenhuma denúncia resolvida ou descartada.",
+  },
+];
+
+/** Moderation reports for platform administrators, by status. */
 export function ReportQueue() {
-  const [{ report }, setParams] = useQueryStates(reportQueueParams);
+  const [{ report, status }, setParams] = useQueryStates(reportQueueParams);
   const isUpdating =
     useIsMutating({ mutationKey: mutationKeys.report("update") }) > 0;
-  const query = useInfiniteQuery(reportQueueOptions);
+  const query = useInfiniteQuery(reportQueueOptions(status));
+  const filter = FILTERS.find((item) => item.value === status) ?? FILTERS[0];
   const items = query.data?.pages.flatMap((page) => page.items) ?? [];
   const total = query.data?.pages[0]?.page.total ?? 0;
   const selected = items.find((item) => item.id === report);
 
   return (
     <>
+      <div
+        role="group"
+        aria-label="Situação"
+        className="-mx-4 flex [scrollbar-width:none] gap-2 overflow-x-auto px-4"
+      >
+        {FILTERS.map((option) => (
+          <Button
+            key={option.value}
+            variant="filter"
+            size="sm"
+            aria-pressed={status === option.value}
+            data-selected={status === option.value}
+            onClick={() =>
+              void setParams({
+                status: option.value === "active" ? null : option.value,
+                report: null,
+              })
+            }
+            className="shrink-0 data-[selected=true]:font-bold"
+          >
+            {option.label}
+          </Button>
+        ))}
+      </div>
       <QueryStatus query={query} hasPendingText={false} />
       {query.isPending ? (
         <LoadingState label="Carregando denúncias..." />
       ) : null}
       {query.data && items.length === 0 ? (
-        <EmptyState icon={Flag}>
-          Nenhuma denúncia aguardando análise.
-        </EmptyState>
+        <EmptyState icon={Flag}>{filter.empty}</EmptyState>
       ) : null}
       {total > 0 ? (
         <p className="text-sm text-neutral-600">
           {total === 1
-            ? "1 denúncia em aberto"
-            : `${total.toLocaleString("pt-BR")} denúncias em aberto`}
+            ? "1 denúncia"
+            : `${total.toLocaleString("pt-BR")} denúncias`}
         </p>
       ) : null}
       <ul className="flex flex-col gap-2">
@@ -52,6 +98,7 @@ export function ReportQueue() {
           <li key={item.id}>
             <Link
               href={serializeReportQueueParams("/admin/reports", {
+                status,
                 report: item.id,
               })}
               scroll={false}
