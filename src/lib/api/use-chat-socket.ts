@@ -15,7 +15,7 @@ import { ApiError, jsonBody, requestData } from "./client";
 import { queryKeys } from "./keys";
 import { backendPath } from "./queries";
 
-export type ChatSocketStatus = "connecting" | "open" | "offline";
+export type ChatSocketStatus = "connecting" | "open" | "offline" | "closed";
 export type ChatSendResult = { message: Message; warning?: string };
 
 /** Closing codes from the Go chat protocol. */
@@ -67,8 +67,11 @@ function chatError(status: number | undefined, title: string | undefined) {
  * Real-time conversation channel. The access token never reaches JavaScript:
  * the Next proxy exchanges the HttpOnly session for a one-minute,
  * conversation-scoped ticket, which is offered as a WebSocket subprotocol.
+ * A closed conversation stays read-only: no ticket, no socket, status
+ * `closed`. While `isClosed` is still unknown (undefined) it waits.
  */
-export function useChatSocket(conversationId: string) {
+export function useChatSocket(conversationId: string, isClosed?: boolean) {
+  const isEnabled = isClosed === false;
   const client = useQueryClient();
   const [status, setStatus] = useState<ChatSocketStatus>("connecting");
   const socketRef = useRef<WebSocket | null>(null);
@@ -76,6 +79,7 @@ export function useChatSocket(conversationId: string) {
   const sequence = useRef(0);
 
   useEffect(() => {
+    if (!isEnabled) return;
     let disposed = false;
     let attempt = 0;
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
@@ -186,7 +190,7 @@ export function useChatSocket(conversationId: string) {
       socketRef.current?.close(1000);
       socketRef.current = null;
     };
-  }, [client, conversationId]);
+  }, [client, conversationId, isEnabled]);
 
   /** Send over the socket and resolve when the server acknowledges it. */
   const send = useCallback((body: string) => {
@@ -207,7 +211,10 @@ export function useChatSocket(conversationId: string) {
     });
   }, []);
 
-  return { status, send };
+  return {
+    status: isClosed ? ("closed" as const) : status,
+    send,
+  };
 }
 
 /**
