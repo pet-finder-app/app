@@ -1,5 +1,6 @@
 /** Report input mapped to the Go report contract at the API boundary. */
-export type ReportTargetType = "pet" | "post" | "organization" | "conversation";
+export type ReportTargetType =
+  "pet" | "post" | "organization" | "conversation" | "application";
 
 export type ContentReportInput = {
   targetType: ReportTargetType;
@@ -13,4 +14,5 @@ export const REPORT_SUBJECT_TYPES: Record<ReportTargetType, string> = {
   post: "post",
   organization: "organization",
   conversation: "conversation",
+  application: "application",
 };

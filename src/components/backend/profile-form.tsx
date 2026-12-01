@@ -12,6 +12,7 @@ import {
   Input,
   MenuButton,
   MenuList,
+  SavedNotice,
   StateCodeInput,
   Textarea,
 } from "@/components/ui";
@@ -613,21 +614,5 @@ export function ProfileForm({ user }: { user: UserResponse }) {
         />
       ) : null}
     </>
-  );
-}
-
-function SavedNotice() {
-  return (
-    <p
-      role="status"
-      className="flex items-center justify-center gap-1.5 rounded-2xl bg-secondary px-3 py-2 text-sm font-semibold"
-    >
-      <Check
-        className="size-4 text-accent-tertiary"
-        strokeWidth={3}
-        aria-hidden="true"
-      />
-      Alterações salvas.
-    </p>
   );
 }

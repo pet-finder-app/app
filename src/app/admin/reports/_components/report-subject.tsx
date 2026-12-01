@@ -31,15 +31,28 @@ type SubjectRowProps = {
   media: ReactNode;
   title: ReactNode;
   description: string;
+  /** Extra line, such as the responsible ONG and its city. */
+  detail?: string | null;
 };
 
-function SubjectRow({ href, media, title, description }: SubjectRowProps) {
+function SubjectRow({
+  href,
+  media,
+  title,
+  description,
+  detail,
+}: SubjectRowProps) {
   const content = (
     <>
       {media}
       <span className="min-w-0 flex-1">
         <span className="block truncate font-semibold">{title}</span>
         <span className="block text-sm text-neutral-600">{description}</span>
+        {detail ? (
+          <span className="block truncate text-sm text-neutral-600">
+            {detail}
+          </span>
+        ) : null}
       </span>
       {href ? (
         <ChevronRight
@@ -62,9 +75,27 @@ function SubjectRow({ href, media, title, description }: SubjectRowProps) {
   );
 }
 
+function placeLabel(city?: string | null, state?: string | null) {
+  if (!city) return null;
+  return state ? `${city}/${state}` : city;
+}
+
 function AnimalSubject({ subject }: { subject: ReportSubject }) {
   const query = useQuery(animalOptions(subject.id));
   const animal = query.data?.animal;
+  const organizationId = animal?.responsibleOrganizationId ?? "";
+  const organizationQuery = useQuery({
+    ...organizationOptions(organizationId),
+    enabled: Boolean(organizationId),
+  });
+  const organization = organizationQuery.data;
+  const place =
+    placeLabel(organization?.location?.city, organization?.location?.state) ??
+    placeLabel(animal?.city, animal?.stateCode);
+  const owner = organizationId
+    ? (organization?.name ??
+      (organizationQuery.isPending ? "Carregando ONG…" : "ONG"))
+    : "Anúncio particular";
   return (
     <SubjectRow
       href={subject.href}
@@ -77,6 +108,7 @@ function AnimalSubject({ subject }: { subject: ReportSubject }) {
             ? "Animal · não está mais visível publicamente"
             : "Animal"
       }
+      detail={animal ? [owner, place].filter(Boolean).join(" · ") : null}
     />
   );
 }
@@ -93,11 +125,12 @@ function OrganizationSubject({ subject }: { subject: ReportSubject }) {
         </span>
       }
       title={organization?.name ?? (query.isPending ? "Carregando…" : "ONG")}
-      description={
-        organization?.location?.city
-          ? `ONG · ${organization.location.city}/${organization.location.state ?? ""}`
-          : "ONG"
-      }
+      description={[
+        "ONG",
+        placeLabel(organization?.location?.city, organization?.location?.state),
+      ]
+        .filter(Boolean)
+        .join(" · ")}
     />
   );
 }

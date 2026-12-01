@@ -1,5 +1,6 @@
 import { ApplicationDetail } from "@/components/backend/application-detail";
 import { BackendShell } from "@/components/backend/backend-shell";
+import { ReportButton } from "@/components/community/report-button";
 import { getViewerAccess } from "@/components/workflows/viewer-access";
 export default async function Page({
   params,
@@ -11,6 +12,9 @@ export default async function Page({
   return (
     <BackendShell title="Pedido de adoção" organization={hasOrganization}>
       <ApplicationDetail id={id} access={access} />
+      {access.managedOrganizationId ? (
+        <ReportButton targetType="application" targetId={id} />
+      ) : null}
     </BackendShell>
   );
 }

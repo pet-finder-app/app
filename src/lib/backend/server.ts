@@ -77,11 +77,7 @@ export const getCurrentOrganization = cache(async () => {
   }
 });
 
-export const PLATFORM_ADMIN_ROLE = "platform_admin";
-/** Navigation hint only; Go authorizes every administrative request. */
-export function isPlatformAdmin(user: { roles: readonly string[] }) {
-  return user.roles.includes(PLATFORM_ADMIN_ROLE);
-}
+export { isPlatformAdmin, PLATFORM_ADMIN_ROLE } from "@/lib/roles";
 
 export type MembershipPermissions = {
   role: string;

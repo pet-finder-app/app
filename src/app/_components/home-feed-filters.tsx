@@ -5,7 +5,7 @@ import { LocationButton } from "@/components/location/location-button";
 import { Button, cn } from "@/components/ui";
 import { ANIMAL_SPECIES, type AnimalSpecies } from "@/lib/api/animals";
 import { ArrowLeft, EyeOff, Grid2X2, ScrollText } from "lucide-react";
-import type { Ref } from "react";
+import { useEffect, useRef, useState, type Ref } from "react";
 import styles from "./home-feed-filters.module.css";
 
 export type FeedDisplayMode = "scroll" | "grid";
@@ -114,31 +114,63 @@ export function HomeFeedFilters({
         <EyeOff className="size-3.5" aria-hidden="true" />
       </Button>
       {onSpeciesChange && !onReturnToGrid ? (
-        <div
-          role="group"
-          aria-label="Espécie"
-          className={cn(
-            "col-span-3 -mx-3 flex [scrollbar-width:none] gap-1.5 overflow-x-auto pr-10 pl-3",
-            // The fade shows the row scrolls; the end padding lets the last
-            // chip clear it.
-            "[mask-image:linear-gradient(to_right,black_calc(100%-2.5rem),transparent)]",
-          )}
-        >
-          {SPECIES_OPTIONS.map((option) => (
-            <Button
-              key={option.value ?? "all"}
-              variant="filter"
-              size="sm"
-              aria-pressed={species === option.value}
-              data-selected={species === option.value}
-              onClick={() => onSpeciesChange(option.value)}
-              className={SPECIES_BUTTON_CLASS}
-            >
-              {option.label}
-            </Button>
-          ))}
-        </div>
+        <SpeciesChips species={species} onSpeciesChange={onSpeciesChange} />
       ) : null}
+    </div>
+  );
+}
+
+type SpeciesChipsProps = {
+  species: AnimalSpecies | null;
+  onSpeciesChange: (species: AnimalSpecies | null) => void;
+};
+
+/** Sideways-scrolling species row; the right edge fades while more chips follow. */
+function SpeciesChips({ species, onSpeciesChange }: SpeciesChipsProps) {
+  const rowRef = useRef<HTMLDivElement>(null);
+  const [hasMoreRight, setHasMoreRight] = useState(true);
+
+  function updateEdge() {
+    const row = rowRef.current;
+    if (!row) return;
+    setHasMoreRight(row.scrollLeft + row.clientWidth < row.scrollWidth - 1);
+  }
+
+  useEffect(() => {
+    const row = rowRef.current;
+    if (!row) return;
+    const observer = new ResizeObserver(updateEdge);
+    observer.observe(row);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div
+      ref={rowRef}
+      role="group"
+      aria-label="Espécie"
+      onScroll={updateEdge}
+      className={cn(
+        "col-span-3 -mx-3 flex [scrollbar-width:none] gap-1.5 overflow-x-auto px-3",
+        // A long fade on the right makes it clear the row scrolls; it lifts
+        // once the last chip is fully in view.
+        hasMoreRight &&
+          "[mask-image:linear-gradient(to_right,black_calc(100%_-_5rem),rgb(0_0_0/0.35)_calc(100%_-_2rem),transparent)]",
+      )}
+    >
+      {SPECIES_OPTIONS.map((option) => (
+        <Button
+          key={option.value ?? "all"}
+          variant="filter"
+          size="sm"
+          aria-pressed={species === option.value}
+          data-selected={species === option.value}
+          onClick={() => onSpeciesChange(option.value)}
+          className={SPECIES_BUTTON_CLASS}
+        >
+          {option.label}
+        </Button>
+      ))}
     </div>
   );
 }

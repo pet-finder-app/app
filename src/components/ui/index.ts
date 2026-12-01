@@ -67,6 +67,7 @@ export { ActionBar, PageShell, type PageShellProps } from "./page-shell";
 export { PasswordInput, type PasswordInputProps } from "./password-input";
 export { PhotoInput, type PhotoInputProps } from "./photo-input";
 export { Progress, type ProgressProps } from "./progress";
+export { SavedNotice, type SavedNoticeProps } from "./saved-notice";
 export { Select, type SelectOption, type SelectProps } from "./select";
 export {
   StateCodeInput,
