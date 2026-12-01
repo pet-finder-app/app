@@ -17,6 +17,7 @@ import {
   uploadResponseSchema,
   userResponseSchema,
   verificationRecordSchema,
+  type ApplicationDetailResponse,
 } from "@/lib/backend/contracts";
 import { toWire } from "@/lib/backend/wire";
 import { REPORT_SUBJECT_TYPES, type ContentReportInput } from "@/lib/report";
@@ -606,18 +607,40 @@ export const apiMutations = {
     mutationOptions({
       mutationKey: mutationKeys.application("decision"),
       meta: { ...workflowMeta, successMessage: "Decisão enviada ao adotante." },
-      mutationFn: (input: {
-        id: string;
-        decision: "approved" | "rejected" | "needs_information";
-        reason: string;
-      }) =>
-        requestData(
+      mutationFn: async (
+        input: {
+          id: string;
+          decision: "approved" | "rejected" | "needs_information";
+          reason: string;
+        },
+        { client },
+      ) => {
+        const application = await requestData(
           backendPath(
             `/v1/applications/${encodeURIComponent(input.id)}/decision`,
           ),
           adoptionApplicationSchema,
           body({ decision: input.decision, reason: input.reason }),
-        ),
+        );
+        // Show the new status at once; the full detail (history, joined
+        // names) refreshes with the related queries afterwards.
+        client.setQueryData(
+          queryKeys.application(input.id),
+          (current: ApplicationDetailResponse | undefined) =>
+            current && {
+              ...current,
+              application: {
+                ...current.application,
+                status: application.status,
+                decidedAt: application.decidedAt,
+                decidedBy: application.decidedBy,
+                decisionReason: application.decisionReason,
+                updatedAt: application.updatedAt,
+              },
+            },
+        );
+        return application;
+      },
     }),
   withdrawApplication: () =>
     mutationOptions({

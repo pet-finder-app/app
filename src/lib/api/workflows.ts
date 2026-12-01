@@ -563,12 +563,15 @@ export const workflowMutations = {
     mutationOptions({
       mutationKey: ["surrenders", "decision"],
       meta: { ...surrenderMeta, successMessage: "Decisão registrada." },
-      mutationFn: (input: {
-        id: string;
-        decision: SurrenderDecisionValue;
-        reason: string;
-      }) =>
-        withMessages(
+      mutationFn: async (
+        input: {
+          id: string;
+          decision: SurrenderDecisionValue;
+          reason: string;
+        },
+        { client },
+      ) => {
+        const surrender = await withMessages(
           requestData(
             backendPath(`/v1/surrenders/${id(input.id)}/decision`),
             surrenderResponseSchema,
@@ -578,7 +581,11 @@ export const workflowMutations = {
             403: "Somente quem gerencia pedidos desta ONG pode analisar a solicitação.",
             409: "Esta solicitação não está mais aguardando análise.",
           },
-        ),
+        );
+        // Show the new status at once instead of after the related refetches.
+        client.setQueryData(workflowKeys.surrender(input.id), surrender);
+        return surrender;
+      },
     }),
   cancelSurrender: () =>
     mutationOptions({

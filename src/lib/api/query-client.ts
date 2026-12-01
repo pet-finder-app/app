@@ -52,14 +52,20 @@ export function createQueryClient(hooks: QueryClientHooks = {}): QueryClient {
             client.invalidateQueries({ queryKey, refetchType: "none" }),
           ),
         );
-        await Promise.all(
+        if (!keys.length) return;
+        // Refetch in the background: awaiting here would keep the mutation
+        // pending (open sheets, loading buttons) until every related list has
+        // reloaded. Mutations that change what is on screen write Go's
+        // response into the cache themselves before this runs.
+        void Promise.all(
           keys.map((queryKey) =>
             client.refetchQueries({ queryKey, type: "active" }),
           ),
-        );
-        // Pages also render Go data on the server (statuses, headers,
-        // badges); without this they stay stale until a reload.
-        if (keys.length) hooks.onServerDataChanged?.();
+        ).then(() => {
+          // Pages also render Go data on the server (statuses, headers,
+          // badges); without this they stay stale until a reload.
+          hooks.onServerDataChanged?.();
+        });
       },
     }),
     defaultOptions: {

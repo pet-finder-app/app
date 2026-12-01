@@ -4,6 +4,7 @@ import {
   Button,
   FormError,
   Input,
+  SavedNotice,
   StateCodeInput,
   Textarea,
 } from "@/components/ui";
@@ -209,7 +210,7 @@ export function OrganizationForm({
         onValueChange={(state) => setDraft({ ...draft, state })}
       />
       <FormError id="ngo-form-error">{error}</FormError>
-      {saved ? <p role="status">Alterações salvas.</p> : null}
+      {saved ? <SavedNotice /> : null}
       {!organization ? (
         <p>
           O cadastro será analisado antes da liberação para publicar animais.

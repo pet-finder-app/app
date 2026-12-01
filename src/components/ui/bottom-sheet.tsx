@@ -35,6 +35,8 @@ type BottomSheetProps = {
 /** History state key marking the entry a `closeOnBack` sheet added. */
 const SHEET_HISTORY_KEY = "petfinderSheet";
 const mountedHistorySheets = new Set<string>();
+/** Open sheets, newest last; Escape closes only the topmost one. */
+const openSheets: string[] = [];
 
 function historySheetId(): unknown {
   const state: unknown = window.history.state;
@@ -114,6 +116,25 @@ export function BottomSheet({
   }
 
   useImperativeHandle(ref, () => ({ close: () => handleClose(true) }));
+
+  // Listen on the document: when the focused control disappears or becomes
+  // disabled (e.g. after an action inside the sheet), focus falls back to
+  // the body and the dialog's own key events and `cancel` never arrive.
+  const handleEscape = useEffectEvent((event: KeyboardEvent) => {
+    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (openSheets.at(-1) !== id) return;
+    event.preventDefault();
+    handleClose();
+  });
+  useEffect(() => {
+    openSheets.push(id);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("keydown", handleEscape);
+      const index = openSheets.lastIndexOf(id);
+      if (index !== -1) openSheets.splice(index, 1);
+    };
+  }, [id]);
 
   const handleBack = useEffectEvent(() => handleClose(true));
   useEffect(() => {
@@ -235,12 +256,6 @@ export function BottomSheet({
           handleClose();
       }}
       onCancel={(event) => {
-        event.preventDefault();
-        handleClose();
-      }}
-      onKeyDown={(event) => {
-        // Some browsers skip `cancel` after an earlier one was prevented.
-        if (event.key !== "Escape" || event.defaultPrevented) return;
         event.preventDefault();
         handleClose();
       }}
