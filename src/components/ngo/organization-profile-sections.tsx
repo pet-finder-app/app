@@ -7,6 +7,7 @@ import {
   FormError,
   Input,
   MenuButton,
+  SavedNotice,
   Select,
   Textarea,
 } from "@/components/ui";
@@ -416,7 +417,7 @@ export function OrganizationProfileSections({
       footer={
         <>
           <FormError id="ngo-profile-error">{error}</FormError>
-          {isSaved ? <p role="status">Alterações salvas.</p> : null}
+          {isSaved ? <SavedNotice /> : null}
           <Button
             size="lg"
             icon={Save}

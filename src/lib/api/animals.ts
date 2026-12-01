@@ -9,6 +9,7 @@ import {
   interestResponseSchema,
   organizationAnalyticsSchema,
   type AnimalAttributes,
+  type AnimalDetailResponse,
 } from "@/lib/backend/contracts";
 import {
   infiniteQueryOptions,
@@ -242,15 +243,23 @@ export const animalMutations = {
     mutationOptions({
       mutationKey: mutationKeys.animal("archive"),
       meta: { ...lifecycleMeta, successMessage: "Animal arquivado." },
-      mutationFn: (input: { id: string; reason: string }) =>
-        withConflictMessage(
+      mutationFn: async (input: { id: string; reason: string }, { client }) => {
+        const animal = await withConflictMessage(
           requestData(
             animalPath(input.id, "/archive"),
             animalSchema,
             body({ reason: input.reason }),
           ),
           "Não é possível arquivar: há pedidos de adoção ativos para este animal. Conclua ou cancele os pedidos antes.",
-        ),
+        );
+        // The panel shows the archived state without waiting for refetches.
+        client.setQueryData(
+          queryKeys.animal(input.id),
+          (current: AnimalDetailResponse | undefined) =>
+            current && { ...current, animal },
+        );
+        return animal;
+      },
     }),
   remove: () =>
     mutationOptions({

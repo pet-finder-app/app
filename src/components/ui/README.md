@@ -132,6 +132,7 @@ Native date inputs follow the browser's locale (mm/dd/yyyy in English). Use
 | `EmptyState` | Grey Lucide icon above a grey message, centered in the remaining page height. Use it when a list has no items. |
 | `LoadingState` | Grey spinner centered in the remaining page height, announced as "Carregando..." (static with reduced motion). Pass `hasPendingText={false}` to `QueryStatus` when using it. |
 | `Progress` | Progress indicator without built-in text. |
+| `SavedNotice` | Success confirmation beside a save action; defaults to "Alterações salvas.". |
 | `Field`, `useFieldA11y`, `cn` | Shared field structure, accessibility, and class composition. |
 
 ## Form example
