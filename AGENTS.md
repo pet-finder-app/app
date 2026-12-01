@@ -146,7 +146,8 @@ workflows. Do not implement missing backend features in Next.js.
   access token: the proxy exchanges the HttpOnly session for a one-minute,
   conversation-scoped ticket (`POST /v1/conversations/{id}/ws-ticket`) offered
   as a `ticket.<ticket>` subprotocol directly to Go (Next route handlers cannot
-  proxy upgrades). Close code 4001 reconnects with a new ticket. While the
+  proxy upgrades). Close code 4001 reconnects with a new ticket. Closed
+  conversations stay readable but request no ticket and open no socket. While the
   socket is down, history polls and sends fall back to REST. History loads older
   pages with the exclusive `before` cursor; preserve scroll position. Do not
   invent unread counts or delivery receipts: message unread counts come from

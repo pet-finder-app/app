@@ -33,6 +33,7 @@ const CONNECTION_LABELS = {
   connecting: "Conectando…",
   open: "Conectado em tempo real",
   offline: "Sem conexão em tempo real; atualizando periodicamente.",
+  closed: null,
 } as const;
 
 type ChatThreadProps = {
@@ -118,9 +119,14 @@ export function ChatThread({ id, userId, organizationId }: ChatThreadProps) {
   // Go refuses messages once a request is closed (withdrawn, rejected or
   // cancelled); a 403 on send means the same thing for a stale summary.
   const isClosed = Boolean(summary.data && summary.data.status !== "open");
-  const socket = useChatSocket(id);
+  // Closed conversations stay readable but get no live channel or polling.
+  // Without a summary (not listed, or failed) the socket still tries.
+  const socket = useChatSocket(id, summary.isPending ? undefined : isClosed);
   const query = useInfiniteQuery(
-    messageHistoryOptions(id, socket.status === "open"),
+    messageHistoryOptions(
+      id,
+      socket.status === "open" || socket.status === "closed",
+    ),
   );
   const scrollSnapshot = useRef<{ height: number; top: number } | null>(null);
   const newestMessage = useRef<string | null>(null);
@@ -220,9 +226,11 @@ export function ChatThread({ id, userId, organizationId }: ChatThreadProps) {
   return (
     <>
       <QueryStatus query={query} />
-      <p role="status" className="text-center text-xs text-neutral-600">
-        {CONNECTION_LABELS[socket.status]}
-      </p>
+      {CONNECTION_LABELS[socket.status] ? (
+        <p role="status" className="text-center text-xs text-neutral-600">
+          {CONNECTION_LABELS[socket.status]}
+        </p>
+      ) : null}
       {query.hasNextPage ? (
         <Button
           variant="outline"

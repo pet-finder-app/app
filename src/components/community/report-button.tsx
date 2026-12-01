@@ -17,6 +17,7 @@ const SUBJECT_LABELS: Record<ReportTargetType, string> = {
   post: "esta publicação",
   organization: "esta ONG",
   conversation: "esta conversa",
+  application: "este pedido de adoção",
 };
 
 type ReportButtonProps = {

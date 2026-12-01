@@ -7,6 +7,7 @@ import styles from "@/components/auth/photo-auth-layout.module.css";
 import { FormError } from "@/components/ui";
 import { apiMutations } from "@/lib/api/mutations";
 import { myOrganizationsOptions } from "@/lib/api/queries";
+import { isPlatformAdmin } from "@/lib/roles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -25,13 +26,15 @@ export function LoginForm({ destination }: LoginFormProps) {
   const selectOrganization = useMutation(apiMutations.selectOrganization());
   const login = useMutation({
     ...apiMutations.login(),
-    onSuccess: async () => {
+    onSuccess: async ({ user }) => {
       // Browsers inherit the original fragment across an HTTP redirect.
       const fragment = destination.includes("#") ? "" : window.location.hash;
       router.replace(
-        destination === "/"
-          ? await organizationLanding()
-          : `${destination}${fragment}`,
+        destination !== "/"
+          ? `${destination}${fragment}`
+          : isPlatformAdmin(user)
+            ? "/admin"
+            : await organizationLanding(),
       );
       router.refresh();
     },
@@ -40,8 +43,9 @@ export function LoginForm({ destination }: LoginFormProps) {
   const error = localError ?? login.error?.message ?? null;
 
   /**
-   * Without a return URL, NGO members start in their NGO: the only active
-   * one opens directly, several go to the picker. Go still checks access.
+   * Without a return URL, administrators start at `/admin` and NGO members
+   * in their NGO: the only active one opens directly, several go to the
+   * picker. Go still checks access.
    */
   async function organizationLanding(): Promise<string> {
     try {

@@ -77,6 +77,14 @@ const UNLISTED_MESSAGES: Record<string, { title: string; body: string }> = {
   },
 };
 
+/** Same explanations for signed-in viewers, who still receive the animal. */
+const STATUS_UNLISTED_CODES: Record<string, string> = {
+  archived: "animal_archived",
+  adoption_in_progress: "animal_in_adoption",
+  adopted: "animal_adopted",
+  unavailable: "animal_unavailable",
+};
+
 /** Fragment the login round trip returns to, at the adoption request. */
 const ADOPTION_ANCHOR = "quero-adotar";
 
@@ -166,15 +174,22 @@ export function AnimalDetail({
     (image) => image.moderationStatus === "pending" && !image.removedAt,
   );
   const place = [animal.city, animal.stateCode].filter(Boolean).join(" · ");
-  const canEdit =
-    animal.submittedBy === userId ||
-    Boolean(
-      organizationId && animal.responsibleOrganizationId === organizationId,
-    );
+  const isOwnOrganization = Boolean(
+    organizationId && animal.responsibleOrganizationId === organizationId,
+  );
+  const canEdit = animal.submittedBy === userId || isOwnOrganization;
   // Go allows a new request only after the viewer withdrew the previous one.
   const viewerApplication = data.viewerApplication;
   const hasOpenRequest =
     viewerApplication !== null && viewerApplication.status !== "withdrawn";
+  // Archived animals only stay visible to people already linked to them, so
+  // favoriting, following or reporting from here no longer makes sense.
+  const isArchived = animal.status === "archived";
+  const statusCode = STATUS_UNLISTED_CODES[animal.status];
+  const unlistedNotice =
+    statusCode && !canEdit && !hasOpenRequest
+      ? UNLISTED_MESSAGES[statusCode]
+      : undefined;
   const canRequestAdoption =
     !isVisitor &&
     animal.status === "available" &&
@@ -245,6 +260,22 @@ export function AnimalDetail({
         </div>
       </header>
 
+      {unlistedNotice ? (
+        <div
+          role="status"
+          className="flex items-start gap-3 rounded-2xl bg-secondary p-4 text-sm"
+        >
+          <ImageOff
+            className="size-5 shrink-0 text-neutral-600"
+            aria-hidden="true"
+          />
+          <span className="flex flex-col gap-1">
+            <span className="font-bold">{unlistedNotice.title}</span>
+            <span className="text-neutral-600">{unlistedNotice.body}</span>
+          </span>
+        </div>
+      ) : null}
+
       {animal.description ? (
         <p className="leading-relaxed whitespace-pre-line">
           {animal.description}
@@ -294,25 +325,27 @@ export function AnimalDetail({
               }
             />
           </Link>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            {isVisitor ? (
-              <span />
-            ) : (
-              <FollowButton organizationId={organization.data.id} />
-            )}
-            <LinkButton
-              href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
-              variant="outline"
-              size="sm"
-            >
-              <HandCoins className={iconSize.sm} aria-hidden="true" />
-              Doar
-            </LinkButton>
-          </div>
+          {isOwnOrganization ? null : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              {isVisitor || isArchived ? (
+                <span />
+              ) : (
+                <FollowButton organizationId={organization.data.id} />
+              )}
+              <LinkButton
+                href={`/adopter/donate/${encodeURIComponent(organization.data.id)}`}
+                variant="outline"
+                size="sm"
+              >
+                <HandCoins className={iconSize.sm} aria-hidden="true" />
+                Doar
+              </LinkButton>
+            </div>
+          )}
         </section>
       ) : null}
 
-      {isVisitor ? null : (
+      {isVisitor || isArchived ? null : (
         <div className="flex flex-col gap-2 border-t border-border-light pt-4">
           <Button
             variant="outline"
@@ -333,7 +366,7 @@ export function AnimalDetail({
         </div>
       )}
 
-      {canEdit || isVisitor ? null : (
+      {canEdit || isVisitor || isArchived ? null : (
         <ReportButton targetType="pet" targetId={id} />
       )}
 
