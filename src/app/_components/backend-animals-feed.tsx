@@ -1,6 +1,6 @@
 "use client";
 import { QueryStatus } from "@/components/backend/query-status";
-import { Button, LoadingState } from "@/components/ui";
+import { LoadingState } from "@/components/ui";
 import type { AnimalSpecies } from "@/lib/api/animals";
 import { useAnimalsFeed } from "@/lib/api/use-animals-feed";
 import { useState } from "react";
@@ -41,17 +41,11 @@ export function AnimalsFeed({
           initialPostId={initialPostId}
           species={species}
           onSpeciesChange={setSpecies}
+          hasNextPage={query.hasNextPage}
+          isFetchingNextPage={query.isFetchingNextPage}
+          isFetchNextPageError={query.isFetchNextPageError}
+          onLoadMore={() => void query.fetchNextPage()}
         />
-      ) : null}
-      {query.hasNextPage ? (
-        <Button
-          variant="outline"
-          className="mx-4"
-          loading={query.isFetchingNextPage}
-          onClick={() => void query.fetchNextPage()}
-        >
-          Carregar mais animais
-        </Button>
       ) : null}
     </>
   );
