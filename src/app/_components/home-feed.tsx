@@ -11,6 +11,7 @@ import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   useEffect,
+  useEffectEvent,
   useLayoutEffect,
   useRef,
   useState,
@@ -38,6 +39,13 @@ type HomeFeedProps = {
   onSpeciesChange?: (species: AnimalSpecies | null) => void;
   /** A changed filter is loading; the previous list must not be shown. */
   isUpdating?: boolean;
+  /** Whether Go has another page after the loaded items. */
+  hasNextPage?: boolean;
+  isFetchingNextPage?: boolean;
+  /** The last next-page fetch failed: stop fetching on scroll until a click retries. */
+  isFetchNextPageError?: boolean;
+  /** Requests the next Go page once the loaded items are exhausted. */
+  onLoadMore?: () => void;
 };
 const PAGE_SIZE = 10;
 
@@ -57,6 +65,10 @@ export function HomeFeed({
   species = initialFilters.species,
   onSpeciesChange,
   isUpdating = false,
+  hasNextPage = false,
+  isFetchingNextPage = false,
+  isFetchNextPageError = false,
+  onLoadMore,
 }: HomeFeedProps) {
   const initialIndex =
     initialFilters.displayMode === "grid" && initialPostId
@@ -117,7 +129,9 @@ export function HomeFeed({
   );
   const batchSize = displayMode === "grid" ? PAGE_SIZE * 3 : PAGE_SIZE;
   const displayedCount = Math.max(visibleCount, batchSize);
-  const hasMore = displayedCount < visibleItems.length;
+  const hasMoreLoaded = displayedCount < visibleItems.length;
+  const canFetchMore = hasNextPage && !isUpdating && onLoadMore !== undefined;
+  const hasMore = hasMoreLoaded || canFetchMore;
 
   useEffect(() => {
     const previousRestoration = window.history.scrollRestoration;
@@ -330,19 +344,40 @@ export function HomeFeed({
     onSpeciesChange?.(next);
   }
 
+  /** Reveal the next loaded batch, fetching Go's next page when it runs short. */
+  function showMore(isAutomatic = false) {
+    if (isAutomatic && !hasMoreLoaded && isFetchNextPageError) return;
+    if (!hasMoreLoaded && isFetchingNextPage) return;
+    setVisibleCount((count) => Math.max(count, batchSize) + batchSize);
+    if (
+      canFetchMore &&
+      !isFetchingNextPage &&
+      displayedCount + batchSize >= visibleItems.length
+    )
+      onLoadMore();
+  }
+  const handleSentinelVisible = useEffectEvent(showMore);
+
+  // Re-observing after each batch or fetch fires again while the sentinel stays near.
   useEffect(() => {
     const sentinel = sentinelRef.current;
     if (!hasMore || !sentinel || !("IntersectionObserver" in window)) return;
     const observer = new IntersectionObserver(
       ([entry]) => {
-        if (entry?.isIntersecting)
-          setVisibleCount((count) => Math.max(count, batchSize) + batchSize);
+        if (entry?.isIntersecting) handleSentinelVisible(true);
       },
       { rootMargin: "600px" },
     );
     observer.observe(sentinel);
     return () => observer.disconnect();
-  }, [hasMore, visibleCount, batchSize]);
+  }, [
+    hasMore,
+    isUpdating,
+    visibleCount,
+    batchSize,
+    isFetchingNextPage,
+    visibleItems.length,
+  ]);
 
   function handleHiddenChange(petId: string, isHidden: boolean) {
     setHiddenOverrides((overrides) => ({ ...overrides, [petId]: isHidden }));
@@ -398,9 +433,8 @@ export function HomeFeed({
         <div ref={sentinelRef} className="flex justify-center p-6">
           <Button
             variant="outline"
-            onClick={() =>
-              setVisibleCount((count) => Math.max(count, batchSize) + batchSize)
-            }
+            loading={!hasMoreLoaded && isFetchingNextPage}
+            onClick={() => showMore()}
           >
             Ver mais publicações
           </Button>
